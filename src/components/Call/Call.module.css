@@ -155,3 +155,4 @@
 .goalOn .goalBox { background: #1b1b1f; color: #fff; }
 .missionDone { background: #2ec4b6; color: #fff; }
 .missionDone .goalBox { border-color: #fff; }
+.beginnerTag { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 99px; background: rgba(255, 255, 255, 0.55); color: #1b1b1f; font-size: 14px; font-weight: 700; }

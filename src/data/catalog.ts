@@ -102,8 +102,8 @@ export interface LevelInfo {
 }
 
 export const LEVELS: LevelInfo[] = [
-  { id: 'A1', he: 'מתחיל', en: 'Beginner', heDesc: 'מכיר מילים בודדות', enDesc: 'A few words' },
-  { id: 'A2', he: 'בסיסי', en: 'Elementary', heDesc: 'משפטים פשוטים על עצמי', enDesc: 'Simple sentences' },
+  { id: 'A1', he: 'מתחיל מאפס', en: 'Beginner', heDesc: 'לא יודע אף מילה — לומדים צעד צעד', enDesc: 'Starting from zero, step by step' },
+  { id: 'A2', he: 'בסיסי', en: 'Elementary', heDesc: 'מכיר מילים ומשפטים פשוטים', enDesc: 'Some words, simple sentences' },
   { id: 'B1', he: 'בינוני', en: 'Intermediate', heDesc: 'מסתדר בשיחה יומיומית', enDesc: 'Everyday talk' },
   { id: 'B2', he: 'בינוני-גבוה', en: 'Upper-int.', heDesc: 'מביע דעה ומתווכח', enDesc: 'Discuss & argue' },
   { id: 'C1', he: 'מתקדם', en: 'Advanced', heDesc: 'שוטף, עם ניואנסים', enDesc: 'Fluent, nuanced' },

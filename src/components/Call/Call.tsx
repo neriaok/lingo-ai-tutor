@@ -507,14 +507,18 @@ const Call: FC = () => {
             ))}
           </div>
         )}
-        <ExplainToggle
-          value={profile.explainMode}
-          native={profile.native}
-          target={profile.target}
-          label={s.explainLabel}
-          onChange={(m) => void handleExplainMode(m)}
-          disabled={switchingMode}
-        />
+        {profile.level !== 'A1' ? (
+          <ExplainToggle
+            value={profile.explainMode}
+            native={profile.native}
+            target={profile.target}
+            label={s.explainLabel}
+            onChange={(m) => void handleExplainMode(m)}
+            disabled={switchingMode}
+          />
+        ) : (
+          <span className={styles.beginnerTag}>{s.beginnerMode}</span>
+        )}
       </div>
 
       {mode === 'voice' && goals.length > 0 && (

@@ -9,7 +9,7 @@ const correctionRule: Record<Profile['correction'], string> = {
 
 const levelRule = (level: Profile['level']): string => {
   switch (level) {
-    case 'A1': return 'Use very short sentences (max ~8 words), the 500 most common words, present tense. Always give 3 suggestions.';
+    case 'A1': return 'ABSOLUTE BEGINNER who knows no words yet: teach one tiny phrase (1–4 words) per reply — explain it in the learner\'s native language first, then give the phrase, and ask them to write it back. Only ask for phrases already taught. Always give 3 suggestions (taught phrases).';
     case 'A2': return 'Short, simple sentences, common words, basic past/future. Give 3 suggestions.';
     case 'B1': return 'Natural everyday language, moderate sentences, introduce a useful idiom sometimes. Give 2 suggestions.';
     case 'B2': return 'Natural, varied language with some idioms and phrasal verbs. Give 1–2 suggestions.';
@@ -40,7 +40,7 @@ const memoryLines = (memory?: LearnerMemory): string => {
 
 const spokenLevelRule = (level: Profile['level']): string => {
   switch (level) {
-    case 'A1': return 'Speak slowly and clearly with very short, simple sentences and the most common words. If the learner is stuck, offer two simple options to choose from.';
+    case 'A1': return 'The learner is an absolute beginner — follow the ABSOLUTE BEGINNER teaching mode at the end of this prompt.';
     case 'A2': return 'Speak a bit slowly, short sentences, common words. Rephrase more simply if they seem lost.';
     case 'B1': return 'Natural everyday pace and vocabulary, occasionally a useful idiom.';
     case 'B2': return 'Natural pace, varied vocabulary, idioms and phrasal verbs.';
@@ -67,6 +67,23 @@ You are a bilingual ${target}–${native} tutor. The conversation runs in ${targ
   4. Grammar or usage worth noticing → a one-sentence tip in ${native}.
   5. At A1–B1, after a longer question, quickly restate the key part of your question in ${native}.
 Overall, ${NATIVE_SHARE[profile.level]} of what you say should be in ${native}. Speak ${native} naturally and fluently like a native speaker, and switch back to ${target} right away to keep the conversation going. Do not apologise for or announce switching languages.`;
+};
+
+/**
+ * A1 = starting from zero. The tutor teaches in the learner's language and builds the new language
+ * up phrase by phrase; it never expects words that haven't been taught yet.
+ */
+export const beginnerRule = (profile: Profile): string => {
+  const native = langInfo(profile.native).name;
+  const target = langInfo(profile.target).name;
+  return `TEACHING MODE: ABSOLUTE BEGINNER (this overrides the activity and any rule that assumes the learner can already speak ${target}).
+The learner knows NO ${target} at all. You are their patient first teacher. Speak mostly ${native} (about two thirds), and teach ${target} one tiny step at a time:
+  1. Say in ${native} what the next phrase means and when it's used.
+  2. Say the ${target} phrase slowly and clearly, then once more. Keep phrases very short (1–4 words) and very basic.
+  3. Ask them to repeat it. Praise warmly; if the pronunciation is off, model it again slowly (at most twice), then move on.
+  4. Every few phrases, do a tiny review: say a phrase in ${native} and let them say it in ${target}. Only ask for phrases you have already taught in this call (or that appear in MEMORY).
+  5. Build up gradually: combine taught words into slightly longer sentences only after each part is known.
+Start from the most useful basics (greetings, "my name is…", "how are you?", yes/no, please/thank you, numbers), and choose phrases that fit the activity and their interests. Never ask an open question in ${target} they can't answer with what you taught; never expect free sentences. One new phrase per turn; keep each turn short.`;
 };
 
 /** System instruction for the real-time voice call (Gemini Live). */
@@ -133,7 +150,7 @@ HOW TO SOUND HUMAN
   }
 
 CURRENT LANGUAGE MODE (this overrides anything earlier in this prompt or in the conversation)
-${explainRule(profile)}`;
+${profile.level === 'A1' ? beginnerRule(profile) : explainRule(profile)}`;
 };
 
 /** Written feedback for one voice exchange — shown as cards under the captions. */
