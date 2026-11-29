@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import { SCENARIOS, langInfo, tutorInfo } from '../../data/catalog';
 import { useAppDispatch, useAppSelector } from '../../hooks/useAppDispatch';
 import { useStrings } from '../../hooks/useStrings';
-import { removeSession } from '../../features/history/historySlice';
+import { removeSession, removeSessions } from '../../features/history/historySlice';
 import { resumeSession, setView } from '../../features/session/sessionSlice';
 import type { SavedSession } from '../../types';
 import Avatar from '../Avatar';
@@ -17,6 +17,9 @@ const History: FC = () => {
   const native = useAppSelector((st) => st.profile.data.native);
   const sessions = useAppSelector((st) => st.history.sessions);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirming, setConfirming] = useState(false);
   const isHe = native === 'he';
 
   const dayLabel = (t: number): string => {
@@ -34,6 +37,42 @@ const History: FC = () => {
     dispatch(resumeSession(session));
   };
 
+  const toggleSelecting = (): void => {
+    setSelecting((v) => !v);
+    setSelected(new Set());
+    setConfirming(false);
+    setOpenId(null);
+  };
+
+  const toggleOne = (id: string): void => {
+    setConfirming(false);
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const allSelected = sessions.length > 0 && selected.size === sessions.length;
+  const handleSelectAll = (): void => {
+    setConfirming(false);
+    setSelected(allSelected ? new Set() : new Set(sessions.map((x) => x.id)));
+  };
+
+  // Two taps to delete: the first arms the button, the second deletes.
+  const handleDeleteSelected = (): void => {
+    if (selected.size === 0) return;
+    if (!confirming) {
+      setConfirming(true);
+      return;
+    }
+    dispatch(removeSessions([...selected]));
+    setSelected(new Set());
+    setConfirming(false);
+    setSelecting(false);
+  };
+
   return (
     <div className={styles.wrap}>
       <header className={styles.header}>
@@ -41,7 +80,29 @@ const History: FC = () => {
           <span className={styles.flip}><Icon name="back" /></span>
         </button>
         <h1>{s.history}</h1>
+        {sessions.length > 0 && (
+          <button type="button" className={clsx(ui.btn, ui.ghost, styles.selectBtn)} onClick={toggleSelecting}>
+            {selecting ? s.cancelSelect : s.selectSessions}
+          </button>
+        )}
       </header>
+
+      {selecting && (
+        <div className={styles.selectBar}>
+          <span>{s.nSelected(selected.size)}</span>
+          <button type="button" className={clsx(ui.btn, ui.ghost)} onClick={handleSelectAll}>
+            {allSelected ? s.clearSelection : s.selectAll}
+          </button>
+          <button
+            type="button"
+            className={clsx(ui.btn, ui.pink, confirming && styles.armed)}
+            onClick={handleDeleteSelected}
+            disabled={selected.size === 0}
+          >
+            <Icon name="trash" size={18} /> {confirming ? s.confirmDeleteSelected(selected.size) : s.deleteSelected(selected.size)}
+          </button>
+        </div>
+      )}
 
       {sessions.length === 0 && <p className={clsx(ui.card, styles.empty)}>{s.noHistory}</p>}
 
@@ -52,8 +113,19 @@ const History: FC = () => {
           const open = openId === x.id;
           const tRtl = langInfo(x.target).rtl;
           return (
-            <li key={x.id} className={clsx(ui.card, styles.item)}>
-              <button type="button" className={styles.row} onClick={() => setOpenId(open ? null : x.id)} aria-expanded={open}>
+            <li key={x.id} className={clsx(ui.card, styles.item, selecting && selected.has(x.id) && styles.picked)}>
+              <button
+                type="button"
+                className={styles.row}
+                onClick={() => (selecting ? toggleOne(x.id) : setOpenId(open ? null : x.id))}
+                aria-expanded={selecting ? undefined : open}
+                aria-pressed={selecting ? selected.has(x.id) : undefined}
+              >
+                {selecting && (
+                  <span className={clsx(styles.check, selected.has(x.id) && styles.checkOn)} aria-hidden="true">
+                    {selected.has(x.id) && <Icon name="check" size={16} />}
+                  </span>
+                )}
                 <Avatar tutor={x.tutor} size={54} />
                 <span className={styles.meta}>
                   <strong>{sc.title[isHe ? 'he' : 'en']} · {tutorInfo(x.tutor).name}</strong>
@@ -65,7 +137,7 @@ const History: FC = () => {
                   <span className={styles.tag}>{s.unfinished}</span>
                 )}
               </button>
-              {open && (
+              {open && !selecting && (
                 <div className={styles.detail}>
                   {x.summary?.headline && <p className={styles.headline}>{x.summary.headline}</p>}
                   <div className={styles.transcript}>

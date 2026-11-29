@@ -28,8 +28,12 @@ const historySlice = createSlice({
     removeSession: (state, action: PayloadAction<string>) => {
       state.sessions = state.sessions.filter((s) => s.id !== action.payload);
     },
+    removeSessions: (state, action: PayloadAction<string[]>) => {
+      const drop = new Set(action.payload);
+      state.sessions = state.sessions.filter((s) => !drop.has(s.id));
+    },
   },
 });
 
-export const { upsertSession, markSessionEnded, removeSession } = historySlice.actions;
+export const { upsertSession, markSessionEnded, removeSession, removeSessions } = historySlice.actions;
 export default historySlice.reducer;
