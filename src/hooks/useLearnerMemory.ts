@@ -2,9 +2,14 @@ import { useMemo } from 'react';
 import type { LearnerMemory } from '../types';
 import { useAppSelector } from './useAppDispatch';
 
-/** Recent words and unresolved mistakes the tutor should weave into conversation. */
+/**
+ * What the current tutor knows about the learner. Learning progress (words, mistakes) is shared by
+ * all tutors, like a shared student file; personal things the learner told a tutor stay with that
+ * tutor, so each one has its own relationship with the learner.
+ */
 export const useLearnerMemory = (): LearnerMemory => {
   const target = useAppSelector((s) => s.profile.data.target);
+  const tutor = useAppSelector((s) => s.profile.data.tutor);
   const { cards, mistakes } = useAppSelector((s) => s.progress);
   const sessions = useAppSelector((s) => s.history.sessions);
   return useMemo(() => {
@@ -19,9 +24,9 @@ export const useLearnerMemory = (): LearnerMemory => {
       .slice(0, 5)
       .map((m) => `"${m.original}" → "${m.corrected}"`);
     const recaps = sessions
-      .filter((x) => x.target === target && x.summary?.recap)
+      .filter((x) => x.target === target && x.tutor === tutor && x.summary?.recap)
       .slice(0, 3)
       .map((x) => x.summary?.recap ?? '');
     return { words, mistakes: errs, recaps };
-  }, [cards, mistakes, sessions, target]);
+  }, [cards, mistakes, sessions, target, tutor]);
 };

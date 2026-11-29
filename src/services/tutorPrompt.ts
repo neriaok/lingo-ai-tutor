@@ -33,8 +33,8 @@ const memoryLines = (memory?: LearnerMemory): string => {
   if (!memory) return '';
   const parts: string[] = [];
   if (memory.words.length) parts.push(`Words the learner is currently learning (reuse them naturally and invite the learner to use them): ${memory.words.join(', ')}.`);
-  if (memory.recaps.length) parts.push(`What you remember about the learner from recent calls (in a new call, ask about one of these early on, like a friend who remembers — e.g. how something went; later mention them when relevant): ${memory.recaps.join(' ')}`);
-  if (memory.mistakes.length) parts.push(`Mistakes the learner made in past lessons (create natural chances to practise the correct form): ${memory.mistakes.join(' | ')}.`);
+  if (memory.recaps.length) parts.push(`What you remember from YOUR OWN recent calls with the learner (only these — you don't know what they told other tutors; in a new call, ask about one of these early on, like a friend who remembers — e.g. how something went; later mention them when relevant): ${memory.recaps.join(' ')}`);
+  if (memory.mistakes.length) parts.push(`Mistakes from the learner's past lessons — shared in the tutors' notes (create natural chances to practise the correct form): ${memory.mistakes.join(' | ')}.`);
   return parts.length ? `\nMEMORY FROM PAST LESSONS\n- ${parts.join('\n- ')}` : '';
 };
 
