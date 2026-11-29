@@ -74,6 +74,11 @@ const Call: FC = () => {
   memoryRef.current = memory;
 
   const scenario = SCENARIOS.find((sc) => sc.id === scenarioId) ?? SCENARIOS[0];
+  const goals = scenario.goals ?? [];
+  const [goalsDone, setGoalsDone] = useState<Set<number>>(new Set());
+  const goalsDoneRef = useRef(goalsDone);
+  goalsDoneRef.current = goalsDone;
+  const celebratedRef = useRef(false);
   const tutor = tutorInfo(profile.tutor);
   const target = langInfo(profile.target);
   const nativeRtl = langInfo(profile.native).rtl;
@@ -90,9 +95,22 @@ const Call: FC = () => {
   /** Adds written feedback (translation, correction, words) to a tutor message. */
   const enrich = useCallback(
     async (messageId: string, learner: string, tutorText: string) => {
-      const res = await feedback({ profile: profileRef.current, learner, tutor: tutorText });
+      const goalTexts = (scenario.goals ?? []).map((g) => g.en);
+      const res = await feedback({ profile: profileRef.current, learner, tutor: tutorText, goals: goalTexts });
       if ('data' in res && res.data) {
         dispatch(updateMessage({ id: messageId, patch: { turn: res.data, pending: false } }));
+        // Mission checklist: the same feedback call reports which goals were just achieved.
+        const fresh = (res.data.goalsDone ?? []).filter((i) => i < goalTexts.length && !goalsDoneRef.current.has(i));
+        if (fresh.length) {
+          const next = new Set([...goalsDoneRef.current, ...fresh]);
+          setGoalsDone(next);
+          if (next.size === goalTexts.length && !celebratedRef.current) {
+            celebratedRef.current = true;
+            tutorRef.current?.sendAppTurnWhenIdle(
+              '(The learner just completed every goal of this mission. Congratulate them warmly in one or two sentences, then offer a fun twist to keep the role-play going.)',
+            );
+          }
+        }
         // Backup for the song tool: the feedback model also spots song requests.
         if (res.data.song) setSong(res.data.song);
         if (res.data.correction) dispatch(addMistake({ correction: res.data.correction, lang: profileRef.current.target }));
@@ -100,7 +118,7 @@ const Call: FC = () => {
         dispatch(updateMessage({ id: messageId, patch: { pending: false } }));
       }
     },
-    [dispatch, feedback],
+    [dispatch, feedback, scenario],
   );
 
   // ---------- Voice call ----------
@@ -120,7 +138,7 @@ const Call: FC = () => {
         refreshInstruction: () => buildLiveInstruction(profileRef.current, scenario, memoryRef.current, messagesRef.current),
         opener: openerOverride ?? (messagesRef.current.length
           ? '(The learner is back after a short break. Welcome them back in one short sentence and continue the conversation right where it stopped.)'
-          : `(${p.name || 'The learner'} just joined the call. Greet them warmly by name and open the activity.)`),
+          : `(${p.name || 'The learner'} just joined the call. Greet them warmly by name; if you remember something from recent calls, ask about it in one short question; then open the activity.)`),
       },
       {
         onState: (st, detail) => {
@@ -436,6 +454,7 @@ const Call: FC = () => {
   });
 
   const caption = tutorCaption || lastTutor?.text || '';
+  const goalsDoneCount = goalsDone.size;
   const captionTurn = !tutorCaption || tutorCaption === lastTutor?.text ? lastTutor?.turn : undefined;
   const mood = callState === 'connecting' || chatLoading ? 'thinking' : lastTutor?.turn?.mood ?? 'happy';
 
@@ -497,6 +516,20 @@ const Call: FC = () => {
           disabled={switchingMode}
         />
       </div>
+
+      {mode === 'voice' && goals.length > 0 && (
+        <div className={clsx(styles.mission, goalsDoneCount === goals.length && styles.missionDone)}>
+          <strong>{goalsDoneCount === goals.length ? s.missionDone : s.missionTitle(goalsDoneCount, goals.length)}</strong>
+          <ul>
+            {goals.map((g, i) => (
+              <li key={g.en} className={clsx(goalsDone.has(i) && styles.goalOn)}>
+                <span className={styles.goalBox} aria-hidden="true">{goalsDone.has(i) && <Icon name="check" size={12} />}</span>
+                {g[isHe ? 'he' : 'en']}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className={styles.stage}>
         <div
@@ -567,6 +600,7 @@ const Call: FC = () => {
             savedWords={savedWords}
             onSaveWord={handleSaveWord}
             onSpeakWord={(w) => say(w)}
+            onPickSuggestion={mode === 'voice' && live ? handleSend : undefined}
           />
         )}
         {notice && (

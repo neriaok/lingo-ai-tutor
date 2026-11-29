@@ -85,6 +85,8 @@ export const lastConnection = (): { model: string; songs: boolean; captionLangua
 };
 // Mic RMS that counts as the learner talking over the tutor (echo after cancellation is far quieter).
 const BARGE_IN_LEVEL = 0.035;
+/** Mic level that counts as the learner starting to speak (cancels the quiet-hint timer). */
+const QUIET_BREAK_LEVEL = 0.03;
 
 export class LiveTutor {
   private session: Session | null = null;
@@ -95,6 +97,9 @@ export class LiveTutor {
   /** Increments on every connect; events from older sessions are ignored. */
   private gen = 0;
   private reconnecting = false;
+  /** Gentle help when the learner goes quiet after the tutor's turn (once per turn). */
+  private quietTimer = 0;
+  private nudgedQuiet = false;
   private tutorText = '';
   private closedByUser = false;
   private model: string;
@@ -191,6 +196,7 @@ export class LiveTutor {
           if (level >= BARGE_IN_LEVEL) this.bargeOpenUntil = now + 400;
           if (now > this.bargeOpenUntil) return;
         }
+        if (level >= QUIET_BREAK_LEVEL) window.clearTimeout(this.quietTimer);
         this.session?.sendRealtimeInput({ audio: { data, mimeType: 'audio/pcm;rate=16000' } });
       },
       (lvl) => this.ev.onMicLevel(lvl),
@@ -308,6 +314,8 @@ export class LiveTutor {
       this.ev.onState('listening');
     }
     if (sc.inputTranscription?.text) {
+      window.clearTimeout(this.quietTimer);
+      this.nudgedQuiet = false;
       this.userText = cleanTranscript(this.userText + sc.inputTranscription.text, 2000) + (/\s$/.test(sc.inputTranscription.text) ? ' ' : '');
       this.ev.onUserCaption(cleanTranscript(this.userText));
       this.rescued = false;
@@ -333,9 +341,25 @@ export class LiveTutor {
       this.userText = '';
       this.tutorText = '';
       window.clearTimeout(this.rescueTimer);
-      if (turn.tutor) this.ev.onTurn(turn);
+      if (turn.tutor) {
+        this.ev.onTurn(turn);
+        this.armQuiet();
+      }
       this.ev.onState('listening');
     }
+  }
+
+  /** If the learner stays silent after the tutor finished, ask the tutor for a small hint (once). */
+  private armQuiet(): void {
+    window.clearTimeout(this.quietTimer);
+    if (this.opts.turnMode === 'tap' || this.nudgedQuiet) return;
+    this.quietTimer = window.setTimeout(() => {
+      if (!this.session || this.closedByUser || this.muted || this.echoGuard || this.player?.isPlaying() || this.nudgedQuiet) return;
+      this.nudgedQuiet = true;
+      this.sendTurn(
+        '(App note: the learner has been quiet for several seconds and may be stuck. Help in one short sentence as instructed — the start of a possible answer or two simple options. Do not mention this note.)',
+      );
+    }, this.opts.silenceMs + 7000);
   }
 
   private async handleClose(e: CloseEvent): Promise<void> {
@@ -376,13 +400,26 @@ export class LiveTutor {
   }
 
   /** A turn from the app itself (not the learner's words) that the tutor should react to out loud. */
+  /** Like sendAppTurn, but waits until the tutor has finished speaking (never cuts it off). */
+  sendAppTurnWhenIdle(text: string, waitedMs = 0): void {
+    if (this.closedByUser || waitedMs > 20000) return;
+    if (this.player?.isPlaying() || this.userText.trim()) {
+      window.setTimeout(() => this.sendAppTurnWhenIdle(text, waitedMs + 500), 500);
+      return;
+    }
+    window.clearTimeout(this.quietTimer);
+    this.sendTurn(text);
+  }
+
   sendAppTurn(text: string): void {
+    window.clearTimeout(this.quietTimer);
     this.player?.interrupt();
     this.sendTurn(text);
   }
 
   /** Typed message from the chat panel, answered by voice in the same call. */
   sendText(text: string): void {
+    window.clearTimeout(this.quietTimer);
     this.player?.interrupt();
     this.userText = text;
     this.sendTurn(text);
@@ -390,6 +427,7 @@ export class LiveTutor {
 
   /** Tap mode: learner starts talking (also cuts the tutor off). */
   beginTurn(): void {
+    window.clearTimeout(this.quietTimer);
     if (!this.session) return;
     this.player?.interrupt();
     this.talking = true;
@@ -408,6 +446,7 @@ export class LiveTutor {
 
   /** Auto mode: "I'm done, your turn" — closes the audio stream so the tutor replies now. */
   nudge(): void {
+    window.clearTimeout(this.quietTimer);
     if (!this.session) return;
     this.holdMicUntil = Date.now() + 400;
     this.session.sendRealtimeInput({ audioStreamEnd: true });
@@ -457,6 +496,7 @@ export class LiveTutor {
   }
 
   setMuted(muted: boolean): void {
+    window.clearTimeout(this.quietTimer);
     this.muted = muted;
     this.mic?.setMuted(muted);
     if (muted) this.session?.sendRealtimeInput({ audioStreamEnd: true });
@@ -465,6 +505,7 @@ export class LiveTutor {
   async stop(finalState: CallState = 'ended'): Promise<void> {
     this.closedByUser = true;
     this.gen += 1;
+    window.clearTimeout(this.quietTimer);
     window.clearTimeout(this.replyWatchdog);
     window.clearTimeout(this.rescueTimer);
     // Never let a stuck audio device hold the hang-up.

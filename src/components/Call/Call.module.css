@@ -145,3 +145,13 @@
 .songText small { opacity: 0.75; }
 .songBtn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 99px; background: #ff0033; color: #fff; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .songClose { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: #fff; }
+
+.mission { margin: 6px max(4vw, 12px) 0; padding: 8px 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.55); color: #1b1b1f; font-size: 13px; }
+.mission strong { display: block; font-size: 14px; margin-bottom: 4px; }
+.mission ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.mission li { display: flex; align-items: center; gap: 6px; opacity: 0.8; }
+.goalOn { opacity: 1; text-decoration: line-through; text-decoration-thickness: 2px; }
+.goalBox { width: 16px; height: 16px; display: grid; place-items: center; border: 2px solid #1b1b1f; border-radius: 5px; }
+.goalOn .goalBox { background: #1b1b1f; color: #fff; }
+.missionDone { background: #2ec4b6; color: #fff; }
+.missionDone .goalBox { border-color: #fff; }

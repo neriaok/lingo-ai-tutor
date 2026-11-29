@@ -45,6 +45,7 @@ const normalizeTurn = (raw: unknown): TutorTurn => {
       const query = sg && typeof sg === 'object' ? str(sg.query).trim() : '';
       return query ? { query: query.slice(0, 120), why: str(sg?.why).slice(0, 160) } : null;
     })(),
+    goalsDone: arr(o.goalsDone).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < 10),
   };
 };
 
@@ -69,15 +70,15 @@ export const aiApi = createApi({
         }
       },
     }),
-    feedback: builder.mutation<TutorTurn, { profile: Profile; learner: string; tutor: string }>({
-      queryFn: async ({ profile, learner, tutor }) => {
+    feedback: builder.mutation<TutorTurn, { profile: Profile; learner: string; tutor: string; goals?: string[] }>({
+      queryFn: async ({ profile, learner, tutor, goals }) => {
         try {
           let raw: Record<string, unknown>;
           try {
-            raw = (await generateJson(profile.apiKey, FEEDBACK_MODEL, buildFeedbackPrompt(profile, learner, tutor))) as Record<string, unknown>;
+            raw = (await generateJson(profile.apiKey, FEEDBACK_MODEL, buildFeedbackPrompt(profile, learner, tutor, goals))) as Record<string, unknown>;
           } catch {
             // Lite model unavailable or rate-limited: try the main text model once.
-            raw = (await generateJson(profile.apiKey, profile.textModel, buildFeedbackPrompt(profile, learner, tutor))) as Record<string, unknown>;
+            raw = (await generateJson(profile.apiKey, profile.textModel, buildFeedbackPrompt(profile, learner, tutor, goals))) as Record<string, unknown>;
           }
           return { data: normalizeTurn({ ...raw, reply: tutor }) };
         } catch (e) {

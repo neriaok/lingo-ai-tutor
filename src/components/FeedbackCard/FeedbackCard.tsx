@@ -12,10 +12,12 @@ interface FeedbackCardProps {
   savedWords: string[];
   onSaveWord: (word: NewWord) => void;
   onSpeakWord: (word: string) => void;
+  /** When set, answer ideas become buttons that send the chosen reply. */
+  onPickSuggestion?: (text: string) => void;
 }
 
 /** Compact written feedback under the live captions: correction, new words, answer hints. */
-const FeedbackCard: FC<FeedbackCardProps> = ({ turn, targetRtl, nativeRtl, savedWords, onSaveWord, onSpeakWord }) => {
+const FeedbackCard: FC<FeedbackCardProps> = ({ turn, targetRtl, nativeRtl, savedWords, onSaveWord, onSpeakWord, onPickSuggestion }) => {
   const s = useStrings();
   const [showHelp, setShowHelp] = useState(false);
   const tDir = targetRtl ? 'rtl' : 'ltr';
@@ -62,7 +64,25 @@ const FeedbackCard: FC<FeedbackCardProps> = ({ turn, targetRtl, nativeRtl, saved
           <button type="button" className={styles.helpBtn} onClick={() => setShowHelp((v) => !v)} aria-expanded={showHelp}>
             {s.helpMe}
           </button>
-          {showHelp && (
+          {showHelp && onPickSuggestion && (
+            <div className={styles.picks} dir={tDir}>
+              <small className={styles.pickHint} dir={nDir}>{s.helpPickHint}</small>
+              {turn.suggestions.map((sg) => (
+                <button
+                  key={sg}
+                  type="button"
+                  className={styles.pick}
+                  onClick={() => {
+                    setShowHelp(false);
+                    onPickSuggestion(sg);
+                  }}
+                >
+                  {sg}
+                </button>
+              ))}
+            </div>
+          )}
+          {showHelp && !onPickSuggestion && (
             <ul dir={tDir}>
               {turn.suggestions.map((sg) => <li key={sg}>{sg}</li>)}
             </ul>

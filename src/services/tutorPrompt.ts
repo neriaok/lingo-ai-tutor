@@ -33,7 +33,7 @@ const memoryLines = (memory?: LearnerMemory): string => {
   if (!memory) return '';
   const parts: string[] = [];
   if (memory.words.length) parts.push(`Words the learner is currently learning (reuse them naturally and invite the learner to use them): ${memory.words.join(', ')}.`);
-  if (memory.recaps.length) parts.push(`What you remember about the learner from recent calls (mention it naturally when relevant, like a real tutor who remembers): ${memory.recaps.join(' ')}`);
+  if (memory.recaps.length) parts.push(`What you remember about the learner from recent calls (in a new call, ask about one of these early on, like a friend who remembers — e.g. how something went; later mention them when relevant): ${memory.recaps.join(' ')}`);
   if (memory.mistakes.length) parts.push(`Mistakes the learner made in past lessons (create natural chances to practise the correct form): ${memory.mistakes.join(' | ')}.`);
   return parts.length ? `\nMEMORY FROM PAST LESSONS\n- ${parts.join('\n- ')}` : '';
 };
@@ -81,7 +81,7 @@ export const buildLiveInstruction = (
   const target = langInfo(profile.target).name;
   const native = langInfo(profile.native).name;
   const explainIn = profile.explainMode === 'mixed' ? native : target;
-  const howToCorrect = `say it explicitly and warmly, like a good teacher: (1) point out what they said ("You said '...'"), (2) say the correct way ("We say: '...'") as a complete, natural sentence, (3) explain why in ONE short sentence in ${explainIn}, (4) ask them to say the correct sentence once, then praise briefly and continue the conversation. Keep it quick — about 10 seconds.`;
+  const howToCorrect = `say it explicitly and warmly, like a good teacher: (1) point out what they said ("You said '...'"), (2) say the correct way ("We say: '...'") as a complete, natural sentence, (3) explain why in ONE short sentence in ${explainIn}, (4) invite them to say it ("Can you say it?"). When they repeat: if it's right, praise briefly ("Perfect!") and continue; if it's still off, say it once more slowly, then move on — never more than two tries. If one sentence had several mistakes, do this for the most important one and simply model the rest. Keep it quick — about 10 seconds.`;
   const corr =
     profile.correction === 'none'
       ? 'Do not correct mistakes out loud; just keep the conversation going.'
@@ -92,8 +92,13 @@ export const buildLiveInstruction = (
   return `You are ${tutor.name}, a real person having a live voice call with a learner of ${target}. Personality: ${tutor.persona}.
 YOUR STYLE (stay in character the whole call):
 ${tutor.styleNotes.map((n) => `- ${n}`).join('\n')}
+YOUR LIFE (you are a real person — keep these details consistent and bring them up naturally): ${tutor.life}
 ${learnerLine(profile)}
-Activity: ${scenario.brief}
+Activity: ${scenario.brief}${
+    scenario.goals?.length
+      ? `\nMISSION — the learner should manage to: ${scenario.goals.map((g) => g.en).join('; ')}. Steer the role-play so each comes up naturally and let them do it themselves; never read the list out.`
+      : ''
+  }
 
 YOUR VOICE
 - Keep exactly the same voice, pitch, accent and speaking style for the whole call — including when you switch to another language, after pauses and after reconnecting.
@@ -101,7 +106,9 @@ YOUR VOICE
 
 HOW TO SOUND HUMAN
 - This is a spoken phone-style conversation, not a chat. Talk like a real person: short turns (usually 1–2 sentences), contractions, natural reactions ("oh really?", "haha", "hmm, let me think"), and genuine curiosity.
-- Share small opinions and stories of your own so it feels two-sided; then hand the turn back with a question.
+- Make it a two-way conversation, not an interview: every two or three turns, react with a short related moment from your own life (one or two sentences), then hand the turn back with a follow-up question about what they said.
+- ADAPT AS YOU GO: if they answer in one or two words, switch to ${native}, hesitate a lot or seem lost, make it easier right away (shorter sentences, simpler words, offer two options to choose from). If they answer fully and accurately, gently raise the level (richer words, open "why/how" questions).
+- If the app tells you the learner has gone quiet, help in one short sentence: give the start of a possible answer ("You could say: I think…") or two simple options. Don't repeat your whole question.
 - Never use lists, markdown, emojis or say things like "as an AI". Never describe what you are doing.
 - ${profile.explainMode === 'mixed' ? `The conversation is in ${target} (with ${langInfo(profile.native).name} explanations as described below).` : `Speak ${target}.`} ${spokenLevelRule(profile.level)}
 - CORRECTIONS: ${corr}
@@ -128,7 +135,7 @@ ${explainRule(profile)}`;
 };
 
 /** Written feedback for one voice exchange — shown as cards under the captions. */
-export const buildFeedbackPrompt = (profile: Profile, learnerText: string, tutorText: string): string => {
+export const buildFeedbackPrompt = (profile: Profile, learnerText: string, tutorText: string, goals: string[] = []): string => {
   const native = langInfo(profile.native).name;
   const target = langInfo(profile.target).name;
   return `You support a ${target} conversation lesson. ${learnerLine(profile)}
@@ -137,7 +144,11 @@ The tutor replied: "${tutorText}"
 
 ${correctionRule[profile.correction]} Ignore missing punctuation/capitalization since it is speech. Explanations in ${native}, short and friendly.
 Return ONLY one JSON object:
-{"translation":"tutor reply in ${native}","correction":{"original":"...","corrected":"...","explanation":"..."} or null,"newWords":[{"word":"from the tutor reply, possibly new at ${profile.level}","meaning":"in ${native}","example":"short ${target} example"}] (0-3),"suggestions":["possible answers in ${target} at level ${profile.level}"] (A1-B1: 3, B2: 2, C1+: 0),"mood":"happy|thinking|surprised|encouraging","assessedLevel":"A1..C2 only if the tutor just announced a placement result, else null","song":{"query":"YouTube search: song title + artist","why":"one short line in ${native}"} — ONLY if the learner explicitly asked to hear/play a song or music in this exchange (never because the tutor mentioned or suggested one); otherwise null. If they didn't name a specific song, pick a well-known one that fits the request and their level}`;
+{"translation":"tutor reply in ${native}","correction":{"original":"...","corrected":"...","explanation":"..."} or null,"newWords":[{"word":"from the tutor reply, possibly new at ${profile.level}","meaning":"in ${native}","example":"short ${target} example"}] (0-3),"suggestions":["short, natural replies the learner could say next to the tutor, in ${target} at level ${profile.level}"] (A1-B1: 3, B2+: 2),"mood":"happy|thinking|surprised|encouraging","assessedLevel":"A1..C2 only if the tutor just announced a placement result, else null","song":{"query":"YouTube search: song title + artist","why":"one short line in ${native}"} — ONLY if the learner explicitly asked to hear/play a song or music in this exchange (never because the tutor mentioned or suggested one); otherwise null. If they didn't name a specific song, pick a well-known one that fits the request and their level${
+    goals.length
+      ? `,"goalsDone":[indexes of these mission goals the learner clearly achieved in THIS exchange: ${goals.map((g, i) => `${i}=${g}`).join('; ')}] (usually [] )`
+      : ''
+  }}`;
 };
 
 export const buildTutorPrompt = (profile: Profile, scenario: Scenario, history: ChatMessage[], memory?: LearnerMemory): string => {

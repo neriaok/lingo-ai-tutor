@@ -64,6 +64,8 @@ export interface TutorTurn {
   assessedLevel?: Level | null;
   /** A song the learner asked for (or the tutor suggested), shown as an "open on YouTube" card. */
   song?: { query: string; why: string } | null;
+  /** Indexes of mission goals achieved in this exchange (role-plays with a checklist). */
+  goalsDone?: number[];
 }
 
 export interface ChatMessage {
@@ -82,6 +84,8 @@ export interface Scenario {
   title: Record<'he' | 'en', string>;
   brief: string;
   minLevel?: Level;
+  /** Mission checklist for role-plays: things the learner should manage to do in the call. */
+  goals?: Record<'he' | 'en', string>[];
 }
 
 export interface SessionSummary {
