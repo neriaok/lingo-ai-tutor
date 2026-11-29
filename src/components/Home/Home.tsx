@@ -16,9 +16,9 @@ const Home: FC = () => {
   const profile = useAppSelector((st) => st.profile.data);
   const { xp, streak, cards, minutesByDay } = useAppSelector((st) => st.progress);
   const sessions = useAppSelector((st) => st.history.sessions);
-  // Offer to pick up a call that was cut off in the last 24 hours.
+  // Offer to pick up a call with the current tutor that was cut off in the last 24 hours.
   const unfinished = sessions.find(
-    (x) => !x.summary && !x.ended && x.target === profile.target && Date.now() - x.updatedAt < 86_400_000 && x.messages.some((m) => m.role === 'user'),
+    (x) => !x.summary && !x.ended && x.target === profile.target && x.tutor === profile.tutor && Date.now() - x.updatedAt < 86_400_000 && x.messages.some((m) => m.role === 'user'),
   );
   const isHe = profile.native === 'he';
   const tutor = tutorInfo(profile.tutor);
