@@ -16,3 +16,17 @@ describe('cleanTranscript', () => {
     expect(cleanTranscript(long, 100).length).toBeLessThanOrEqual(101);
   });
 });
+
+import { endsWithAnnouncement } from '../services/gemini/liveTutor';
+
+describe('endsWithAnnouncement', () => {
+  it('spots a set-up with nothing after it', () => {
+    expect(endsWithAnnouncement("Great job! Now let's try a sentence.")).toBe(true);
+    expect(endsWithAnnouncement('Translate this:')).toBe(true);
+    expect(endsWithAnnouncement('מעולה! בוא נגיד משפט')).toBe(true);
+  });
+  it('ignores turns that include the sentence', () => {
+    expect(endsWithAnnouncement("Let's try a sentence: I like coffee. Can you say it?")).toBe(false);
+    expect(endsWithAnnouncement('How was your day?')).toBe(false);
+  });
+});

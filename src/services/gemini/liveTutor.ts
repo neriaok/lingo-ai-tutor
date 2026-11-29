@@ -85,6 +85,14 @@ export const lastConnection = (): { model: string; songs: boolean; captionLangua
 };
 // Mic RMS that counts as the learner talking over the tutor (echo after cancellation is far quieter).
 const BARGE_IN_LEVEL = 0.035;
+/** True when a tutor turn ends on a set-up ("Translate this:", "Let's say a sentence") with nothing after it. */
+export const endsWithAnnouncement = (text: string): boolean => {
+  const t = text.trim();
+  if (/[:：]$/.test(t)) return true;
+  const tail = t.slice(-70).toLowerCase();
+  return /(let'?s (try|say|practi[sc]e|translate|do)[^.?!]*|here'?s (a|the|your) (sentence|phrase|word)[^.?!]*|translate (this|the following)[^.?!]*|(בוא|בואו) (נגיד|ננסה|נתרגם|נתרגל)[^.?!]*|תתרגם[^.?!]*|נסה לתרגם[^.?!]*)[.!…]?$/.test(tail);
+};
+
 /** Mic level that counts as the learner starting to speak (cancels the quiet-hint timer). */
 const QUIET_BREAK_LEVEL = 0.03;
 
@@ -100,6 +108,9 @@ export class LiveTutor {
   /** Gentle help when the learner goes quiet after the tutor's turn (once per turn). */
   private quietTimer = 0;
   private nudgedQuiet = false;
+  private wasInterrupted = false;
+  /** Guards the "you announced an exercise but didn't give it" fix to once in a row. */
+  private fixedAnnouncement = false;
   private tutorText = '';
   private closedByUser = false;
   private model: string;
@@ -306,6 +317,7 @@ export class LiveTutor {
     }
 
     if (sc.interrupted) {
+      this.wasInterrupted = true;
       // Learner barged in — cut the tutor off immediately.
       this.player?.interrupt();
       this.ev.onState('listening');
@@ -341,9 +353,22 @@ export class LiveTutor {
       this.userText = '';
       this.tutorText = '';
       window.clearTimeout(this.rescueTimer);
+      const interrupted = this.wasInterrupted;
+      this.wasInterrupted = false;
       if (turn.tutor) {
         this.ev.onTurn(turn);
-        this.armQuiet();
+        if (!interrupted && endsWithAnnouncement(turn.tutor) && !this.fixedAnnouncement) {
+          // The tutor set up an exercise ("Let's try a sentence:") and then stopped. Ask for it.
+          this.fixedAnnouncement = true;
+          window.setTimeout(() => {
+            if (!this.userText.trim() && !this.player?.isPlaying()) {
+              this.sendTurn('(App note: you announced an exercise or sentence but did not say it. Say it now, right away, without repeating the introduction. Do not mention this note.)');
+            }
+          }, 900);
+        } else {
+          this.fixedAnnouncement = false;
+          this.armQuiet();
+        }
       }
       this.ev.onState('listening');
     }
