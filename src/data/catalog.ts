@@ -164,6 +164,10 @@ export interface TutorInfo {
   glasses: boolean;
   /** Animated clips in public/avatars (Gemini/Veo renders), cropped to the same face position. */
   clips?: ('idle' | 'talk')[];
+  /** Second where the talking clip's mouth starts moving (it opens on a calm closed-mouth frame). */
+  talkStart?: number;
+  /** Soft voice: judge "talking" against the voice's own recent peak instead of a fixed level. */
+  softVoice?: boolean;
   /** Background colour of those clips, used for the stage behind them. */
   videoBg?: string;
 }
@@ -179,7 +183,7 @@ export const TUTORS: TutorInfo[] = [
       'Ask caring, personal questions and remember the answers within the call.',
     ],
     voice: 'Aoede', pitch: 1.15, skin: '#f2c6a0', hair: '#3b2416', shirt: '#ff4f6d', style: 'bob', glasses: false,
-    clips: ['idle', 'talk'], videoBg: '#f5bd23',
+    clips: ['idle', 'talk'], videoBg: '#f5bb24',
   },
   {
     id: 'leo', name: 'Leo', he: 'נחמד, אנושי ורגוע', en: 'Friendly & down-to-earth',
@@ -191,7 +195,7 @@ export const TUTORS: TutorInfo[] = [
       'Keep a calm, easy pace; no lecturing, no over-excitement.',
     ],
     voice: 'Charon', pitch: 0.9, skin: '#c98e62', hair: '#1c1c1c', shirt: '#2ec4b6', style: 'short', glasses: false,
-    clips: ['idle', 'talk'], videoBg: '#efbd38',
+    clips: ['idle', 'talk'], videoBg: '#f5bb24',
   },
   {
     id: 'noa', name: 'Noa', he: 'חכמה וחדה — כמו מראיינת', en: 'Smart & sharp — an interviewer',
@@ -203,7 +207,7 @@ export const TUTORS: TutorInfo[] = [
       'Give crisp, honest feedback in one sentence, then move on. Use precise vocabulary and model well-structured answers.',
     ],
     voice: 'Kore', pitch: 1.05, skin: '#f7d9c4', hair: '#b5532a', shirt: '#4361ee', style: 'bun', glasses: true,
-    clips: ['idle', 'talk'], videoBg: '#efc243',
+    clips: ['idle', 'talk'], videoBg: '#f5bb24', talkStart: 0.65, softVoice: true,
   },
   {
     id: 'sam', name: 'Sam', he: 'מצחיק — בדיחות וצחוקים', en: 'Funny — jokes & laughs',
