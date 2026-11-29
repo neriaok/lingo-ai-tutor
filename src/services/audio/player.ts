@@ -13,6 +13,7 @@ export class PcmPlayer {
   private nextTime = 0;
   private sources = new Set<AudioBufferSourceNode>();
   private idleTimer = 0;
+  private keepAlive: AudioBufferSourceNode | null = null;
 
   constructor(private sampleRate = 24000) {
     this.ctx = new AudioContext();
@@ -25,6 +26,24 @@ export class PcmPlayer {
     // phone's echo cancellation, so the tutor could "hear" (and drift towards) its own voice.
     this.analyser.connect(this.ctx.destination);
     setMouthSource(() => this.level());
+    this.startKeepAlive();
+  }
+
+  /**
+   * Phones put an idle audio output to sleep, and waking it swallows the first few hundred
+   * milliseconds — the tutor's first words. A constant, inaudible (-80 dB) noise keeps it awake.
+   */
+  private startKeepAlive(): void {
+    const len = this.ctx.sampleRate;
+    const noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < len; i += 1) data[i] = (Math.random() * 2 - 1) * 1e-4;
+    const src = this.ctx.createBufferSource();
+    src.buffer = noise;
+    src.loop = true;
+    src.connect(this.ctx.destination);
+    src.start();
+    this.keepAlive = src;
   }
 
   async resume(): Promise<void> {
@@ -57,7 +76,9 @@ export class PcmPlayer {
     const src = this.ctx.createBufferSource();
     src.buffer = audio;
     src.connect(this.gain);
-    const start = Math.max(this.ctx.currentTime + 0.03, this.nextTime);
+    // After a pause, start slightly later so the very first samples aren't clipped.
+    const fresh = this.nextTime < this.ctx.currentTime;
+    const start = Math.max(this.ctx.currentTime + (fresh ? 0.12 : 0.03), this.nextTime);
     src.start(start);
     this.nextTime = start + audio.duration;
     this.sources.add(src);
@@ -91,6 +112,12 @@ export class PcmPlayer {
 
   async close(): Promise<void> {
     this.interrupt();
+    try {
+      this.keepAlive?.stop();
+    } catch {
+      /* already stopped */
+    }
+    this.keepAlive = null;
     setMouthSource(null);
     await this.ctx.close().catch(() => undefined);
   }

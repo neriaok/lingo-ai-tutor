@@ -92,6 +92,9 @@ export class LiveTutor {
   private player: PcmPlayer | null = null;
   private resumeHandle: string | undefined;
   private userText = '';
+  /** Increments on every connect; events from older sessions are ignored. */
+  private gen = 0;
+  private reconnecting = false;
   private tutorText = '';
   private closedByUser = false;
   private model: string;
@@ -210,6 +213,8 @@ export class LiveTutor {
 
   private async connect(resuming: boolean): Promise<void> {
     const ai = getClient(this.opts.apiKey, this.apiVersion);
+    this.gen += 1;
+    const gen = this.gen;
     this.ready = false;
     const base = {
       responseModalities: [Modality.AUDIO],
@@ -247,11 +252,15 @@ export class LiveTutor {
       model: this.model,
       config,
       callbacks: {
-        onmessage: (m) => this.handleMessage(m),
+        // A replaced session can still deliver messages or close later — only the current one counts.
+        onmessage: (m) => {
+          if (gen === this.gen) this.handleMessage(m);
+        },
         onerror: (e) => {
-          if (this.ready) this.ev.onState('error', e.message);
+          if (gen === this.gen && this.ready) this.ev.onState('error', e.message);
         },
         onclose: (e) => {
+          if (gen !== this.gen) return;
           this.lastClose = e.reason ? `${e.reason} (${e.code})` : `closed (${e.code})`;
           if (this.ready) void this.handleClose(e);
         },
@@ -335,19 +344,30 @@ export class LiveTutor {
   }
 
   private async reconnect(): Promise<void> {
-    if (this.closedByUser) return;
+    if (this.closedByUser || this.reconnecting) return;
+    this.reconnecting = true;
     this.ev.onState('reconnecting');
     const old = this.session;
     this.session = null;
+    this.gen += 1; // retire the old session's callbacks before closing it
     try {
       old?.close();
     } catch {
       /* ignore */
     }
     try {
-      await this.connect(true);
+      try {
+        await this.connect(true);
+      } catch {
+        // One quiet retry — a reconnect right after Google's 10-minute cut-off sometimes fails once.
+        await new Promise((r) => window.setTimeout(r, 1500));
+        if (this.closedByUser) return;
+        await this.connect(true);
+      }
     } catch (err) {
       this.ev.onState('error', String((err as Error)?.message ?? err));
+    } finally {
+      this.reconnecting = false;
     }
   }
 
@@ -440,9 +460,13 @@ export class LiveTutor {
 
   async stop(finalState: CallState = 'ended'): Promise<void> {
     this.closedByUser = true;
+    this.gen += 1;
     window.clearTimeout(this.replyWatchdog);
     window.clearTimeout(this.rescueTimer);
-    await this.mic?.stop();
+    // Never let a stuck audio device hold the hang-up.
+    const within = (p: Promise<unknown> | undefined): Promise<unknown> =>
+      Promise.race([p ?? Promise.resolve(), new Promise((r) => window.setTimeout(r, 1500))]);
+    await within(this.mic?.stop());
     this.mic = null;
     try {
       this.session?.close();
@@ -450,7 +474,7 @@ export class LiveTutor {
       /* ignore */
     }
     this.session = null;
-    await this.player?.close();
+    await within(this.player?.close());
     this.player = null;
     this.ev.onState(finalState);
   }

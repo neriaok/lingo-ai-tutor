@@ -345,7 +345,11 @@ const Call: FC = () => {
       dispatch(setView('home'));
       return;
     }
-    const res = await summarize({ profile, history: messages });
+    // The summary is a bonus — don't keep the learner on the call screen if it's slow.
+    const res = await Promise.race([
+      summarize({ profile, history: messages }),
+      new Promise<{ error: string }>((r) => window.setTimeout(() => r({ error: 'timeout' }), 15000)),
+    ]);
     if ('data' in res && res.data) {
       dispatch(addXp(res.data.xp));
       dispatch(setSummary(res.data));
