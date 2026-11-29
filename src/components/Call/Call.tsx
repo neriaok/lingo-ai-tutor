@@ -379,7 +379,7 @@ const Call: FC = () => {
     speaking: s.callSpeaking,
     reconnecting: s.callReconnecting,
     paused: s.callPaused,
-    ended: s.endCall,
+    ended: summarizing ? s.preparingSummary : s.endCall,
     error: s.callError,
   };
   useWakeLock(live);
@@ -608,7 +608,7 @@ const Call: FC = () => {
         )}
         <button type="button" className={clsx(styles.ctrl, styles.hang)} onClick={() => void handleEnd()} disabled={summarizing}>
           <Icon name="phoneOff" />
-          <span>{summarizing ? s.thinking : s.endCall}</span>
+          <span>{summarizing ? s.preparingSummary : s.endCall}</span>
         </button>
       </footer>
 

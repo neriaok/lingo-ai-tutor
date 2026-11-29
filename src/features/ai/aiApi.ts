@@ -100,7 +100,14 @@ export const aiApi = createApi({
     summarize: builder.mutation<SessionSummary, { profile: Profile; history: ChatMessage[] }>({
       queryFn: async ({ profile, history }) => {
         try {
-          const o = (await generateJson(profile.apiKey, profile.textModel, buildSummaryPrompt(profile, history))) as Record<string, unknown>;
+          const prompt = buildSummaryPrompt(profile, history);
+          let o: Record<string, unknown>;
+          try {
+            // The fast model keeps the end of a call snappy; fall back to the main one.
+            o = (await generateJson(profile.apiKey, FEEDBACK_MODEL, prompt)) as Record<string, unknown>;
+          } catch {
+            o = (await generateJson(profile.apiKey, profile.textModel, prompt)) as Record<string, unknown>;
+          }
           const userTurns = history.filter((m) => m.role === 'user').length;
           const score = Math.max(0, Math.min(100, Number(o.score) || 0));
           return {

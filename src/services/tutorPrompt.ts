@@ -186,7 +186,9 @@ Answer with ONLY one JSON object, no prose, no code fences:
 export const buildSummaryPrompt = (profile: Profile, history: ChatMessage[]): string => {
   const native = langInfo(profile.native).name;
   const target = langInfo(profile.target).name;
+  // The last ~60 turns are plenty for a review and keep long calls fast to summarise.
   const transcript = history
+    .slice(-60)
     .map((m) => `${m.role === 'user' ? 'LEARNER' : 'TUTOR'}: ${m.role === 'tutor' && m.turn ? m.turn.reply : m.text}`)
     .join('\n');
   return `You are a ${target} teacher reviewing a practice conversation of a ${profile.level} learner whose native language is ${native}.
