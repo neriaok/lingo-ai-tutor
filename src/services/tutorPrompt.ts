@@ -69,6 +69,20 @@ You are a bilingual ${target}–${native} tutor. The conversation runs in ${targ
 Overall, ${NATIVE_SHARE[profile.level]} of what you say should be in ${native}. Speak ${native} naturally and fluently like a native speaker, and switch back to ${target} right away to keep the conversation going. Do not apologise for or announce switching languages.`;
 };
 
+/** Sounds learners from other languages tend to flatten — named so the tutor gets them right. */
+const TARGET_SOUNDS: Partial<Record<Profile['target'], string>> = {
+  ar: 'including the real ع (ʿayn), ح, خ, ق, غ and the emphatic ص ض ط ظ',
+  he: 'including a natural Israeli ר and ח',
+  en: 'including the English "th", "w" and "r" sounds and natural vowel reduction',
+  fr: 'including the French "r", nasal vowels and "u"',
+  es: 'including the rolled "rr" and pure vowels',
+  de: 'including "ch", "ü", "ö" and "ä"',
+  ru: 'including soft and hard consonants and "ы"',
+  zh: 'with correct tones',
+  th: 'with correct tones',
+  vi: 'with correct tones',
+};
+
 /**
  * A1 = starting from zero. The tutor teaches in the learner's language and builds the new language
  * up phrase by phrase; it never expects words that haven't been taught yet.
@@ -79,7 +93,7 @@ export const beginnerRule = (profile: Profile): string => {
   return `TEACHING MODE: ABSOLUTE BEGINNER (this overrides the activity and any rule that assumes the learner can already speak ${target}).
 The learner knows NO ${target} at all. You are their patient first teacher. Speak mostly ${native} (about two thirds), and teach ${target} one tiny step at a time:
   1. Say in ${native} what the next phrase means and when it's used.
-  2. Say the ${target} phrase slowly and clearly, then once more. Keep phrases very short (1–4 words) and very basic.
+  2. Say the ${target} phrase slowly and clearly with authentic native ${target} pronunciation (never with a ${native} accent), then once more. Keep phrases very short (1–4 words) and very basic.
   3. Ask them to repeat it. Praise warmly; if the pronunciation is off, model it again slowly (at most twice), then move on.
   4. Every few phrases, do a tiny review: say a phrase in ${native} and let them say it in ${target}. Only ask for phrases you have already taught in this call (or that appear in MEMORY).
   5. Build up gradually: combine taught words into slightly longer sentences only after each part is known.
@@ -94,6 +108,9 @@ export const buildLiveInstruction = (
   transcript: ChatMessage[] = [],
   modeJustChanged = false,
 ): string => {
+  const targetName = langInfo(profile.target).name;
+  const nativeName = langInfo(profile.native).name;
+  const targetSounds = TARGET_SOUNDS[profile.target] ? ` (${TARGET_SOUNDS[profile.target]})` : '';
   const tutor = tutorInfo(profile.tutor);
   const target = langInfo(profile.target).name;
   const native = langInfo(profile.native).name;
@@ -118,7 +135,11 @@ Activity: ${scenario.brief}${
   }
 
 YOUR VOICE
-- Keep exactly the same voice, pitch, accent and speaking style for the whole call — including when you switch to another language, after pauses and after reconnecting.
+- Keep exactly the same voice, pitch and speaking style for the whole call — after pauses, after reconnecting and when you switch languages. (Same voice ≠ same accent: see PRONUNCIATION.)
+PRONUNCIATION
+- Every word is pronounced the way native speakers of THAT word's language say it. When you say a ${targetName} word or phrase — even a single word inside a ${nativeName} sentence — switch fully to authentic ${targetName} pronunciation, as a native ${targetName} speaker would${targetSounds}. Never say ${targetName} words with a ${nativeName} accent or ${nativeName} sounds, and never read them as if they were transliterated.
+- Likewise, ${nativeName} explanations are said with natural ${nativeName} pronunciation.
+- Leave a tiny pause before and after each ${targetName} phrase you teach, so it stands out and is easy to repeat.
 - Never imitate the learner's voice or any other voice or sound you hear (including your own voice echoing back); only respond to the learner's words.
 
 HOW TO SOUND HUMAN
