@@ -1,25 +1,97 @@
 import type { Goal, LangCode, Level, Scenario, TutorId } from '../types';
 
+export interface AccentInfo {
+  /** BCP-47 speech code, also used as the id. */
+  speech: string;
+  he: string;
+  en: string;
+  /** How the tutor should sound, for the system instruction. */
+  prompt: string;
+}
+
 export interface LanguageInfo {
   code: LangCode;
   name: string;
   he: string;
+  /** The language's own name, shown next to it in the picker. */
+  own: string;
   flag: string;
   speech: string;
   rtl: boolean;
+  /** Pronunciation variants the learner can pick (the first is the default). */
+  accents?: AccentInfo[];
 }
 
+const L = (code: LangCode, name: string, he: string, own: string, flag: string, speech: string, rtl = false, accents?: AccentInfo[]): LanguageInfo => ({
+  code, name, he, own, flag, speech, rtl, accents,
+});
+const A = (speech: string, he: string, en: string, prompt: string): AccentInfo => ({ speech, he, en, prompt });
+
 export const LANGUAGES: LanguageInfo[] = [
-  { code: 'he', name: 'Hebrew', he: 'עברית', flag: 'IL', speech: 'he-IL', rtl: true },
-  { code: 'en', name: 'English', he: 'אנגלית', flag: 'EN', speech: 'en-US', rtl: false },
-  { code: 'ar', name: 'Arabic', he: 'ערבית', flag: 'AR', speech: 'ar-SA', rtl: true },
-  { code: 'ru', name: 'Russian', he: 'רוסית', flag: 'RU', speech: 'ru-RU', rtl: false },
-  { code: 'fr', name: 'French', he: 'צרפתית', flag: 'FR', speech: 'fr-FR', rtl: false },
-  { code: 'es', name: 'Spanish', he: 'ספרדית', flag: 'ES', speech: 'es-ES', rtl: false },
+  L('he', 'Hebrew', 'עברית', 'עברית', 'IL', 'he-IL', true),
+  L('en', 'English', 'אנגלית', 'English', 'EN', 'en-US', false, [
+    A('en-US', 'אמריקאית', 'American', 'a natural American accent and American vocabulary'),
+    A('en-GB', 'בריטית', 'British', 'a natural British (Southern English) accent and British vocabulary'),
+    A('en-AU', 'אוסטרלית', 'Australian', 'a natural Australian accent and Australian expressions'),
+    A('en-IN', 'הודית', 'Indian', 'a natural Indian English accent'),
+  ]),
+  L('ar', 'Arabic', 'ערבית', 'العربية', 'AR', 'ar-SA', true, [
+    A('ar-SA', 'ספרותית (פוסחה)', 'Standard (MSA)', 'clear Modern Standard Arabic (fusha)'),
+    A('ar-PS', 'מדוברת – פלסטינית/לבנטינית', 'Levantine (spoken)', 'spoken Levantine (Palestinian) Arabic, as used in everyday conversation'),
+    A('ar-EG', 'מצרית', 'Egyptian', 'spoken Egyptian Arabic'),
+  ]),
+  L('ru', 'Russian', 'רוסית', 'Русский', 'RU', 'ru-RU'),
+  L('fr', 'French', 'צרפתית', 'Français', 'FR', 'fr-FR', false, [
+    A('fr-FR', 'צרפת', 'France', 'a natural accent from France'),
+    A('fr-CA', 'קנדה (קוויבק)', 'Canada (Québec)', 'a natural Québécois accent and expressions'),
+  ]),
+  L('es', 'Spanish', 'ספרדית', 'Español', 'ES', 'es-ES', false, [
+    A('es-ES', 'ספרד', 'Spain', 'a natural accent from Spain (Castilian)'),
+    A('es-MX', 'אמריקה הלטינית (מקסיקו)', 'Latin America (Mexico)', 'a natural Latin American (Mexican) accent and vocabulary'),
+  ]),
+  L('de', 'German', 'גרמנית', 'Deutsch', 'DE', 'de-DE'),
+  L('it', 'Italian', 'איטלקית', 'Italiano', 'IT', 'it-IT'),
+  L('pt', 'Portuguese', 'פורטוגזית', 'Português', 'PT', 'pt-BR', false, [
+    A('pt-BR', 'ברזיל', 'Brazil', 'a natural Brazilian Portuguese accent and vocabulary'),
+    A('pt-PT', 'פורטוגל', 'Portugal', 'a natural European Portuguese accent and vocabulary'),
+  ]),
+  L('nl', 'Dutch', 'הולנדית', 'Nederlands', 'NL', 'nl-NL'),
+  L('pl', 'Polish', 'פולנית', 'Polski', 'PL', 'pl-PL'),
+  L('uk', 'Ukrainian', 'אוקראינית', 'Українська', 'UA', 'uk-UA'),
+  L('tr', 'Turkish', 'טורקית', 'Türkçe', 'TR', 'tr-TR'),
+  L('el', 'Greek', 'יוונית', 'Ελληνικά', 'GR', 'el-GR'),
+  L('ro', 'Romanian', 'רומנית', 'Română', 'RO', 'ro-RO'),
+  L('hu', 'Hungarian', 'הונגרית', 'Magyar', 'HU', 'hu-HU'),
+  L('cs', 'Czech', "צ'כית", 'Čeština', 'CZ', 'cs-CZ'),
+  L('sv', 'Swedish', 'שוודית', 'Svenska', 'SE', 'sv-SE'),
+  L('da', 'Danish', 'דנית', 'Dansk', 'DK', 'da-DK'),
+  L('nb', 'Norwegian', 'נורווגית', 'Norsk', 'NO', 'nb-NO'),
+  L('fi', 'Finnish', 'פינית', 'Suomi', 'FI', 'fi-FI'),
+  L('hi', 'Hindi', 'הינדי', 'हिन्दी', 'IN', 'hi-IN'),
+  L('bn', 'Bengali', 'בנגלית', 'বাংলা', 'BD', 'bn-BD'),
+  L('ja', 'Japanese', 'יפנית', '日本語', 'JP', 'ja-JP'),
+  L('ko', 'Korean', 'קוריאנית', '한국어', 'KR', 'ko-KR'),
+  L('zh', 'Chinese (Mandarin)', 'סינית (מנדרינית)', '中文', 'CN', 'zh-CN', false, [
+    A('zh-CN', 'סין', 'Mainland China', 'standard Mainland Mandarin (Putonghua)'),
+    A('zh-TW', 'טייוואן', 'Taiwan', 'Taiwanese Mandarin'),
+  ]),
+  L('th', 'Thai', 'תאית', 'ไทย', 'TH', 'th-TH'),
+  L('vi', 'Vietnamese', 'וייטנאמית', 'Tiếng Việt', 'VN', 'vi-VN'),
+  L('id', 'Indonesian', 'אינדונזית', 'Bahasa Indonesia', 'ID', 'id-ID'),
+  L('fil', 'Filipino', 'פיליפינית', 'Filipino', 'PH', 'fil-PH'),
 ];
 
 export const langInfo = (code: LangCode): LanguageInfo =>
   LANGUAGES.find((l) => l.code === code) ?? LANGUAGES[1];
+
+/** The accent chosen for the target language, or its default. */
+export const accentInfo = (code: LangCode, accent?: string): AccentInfo | undefined => {
+  const list = langInfo(code).accents;
+  return list?.find((a) => a.speech === accent) ?? list?.[0];
+};
+
+/** Speech code for the target language, honouring the chosen accent. */
+export const targetSpeech = (code: LangCode, accent?: string): string => accentInfo(code, accent)?.speech ?? langInfo(code).speech;
 
 export interface LevelInfo {
   id: Level;

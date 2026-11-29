@@ -1,6 +1,7 @@
 import { useState, type FC } from 'react';
 import clsx from 'clsx';
-import { GOALS, INTERESTS, LANGUAGES, LEVELS, TUTORS } from '../../data/catalog';
+import { GOALS, INTERESTS, LEVELS, TUTORS, langInfo } from '../../data/catalog';
+import LanguageSelect from '../LanguageSelect';
 import { getStrings } from '../../data/strings';
 import { useAppDispatch, useAppSelector } from '../../hooks/useAppDispatch';
 import { completeOnboarding } from '../../features/profile/profileSlice';
@@ -44,7 +45,7 @@ const Onboarding: FC = () => {
   };
 
   return (
-    <div className={styles.wrap} dir={isHe || draft.native === 'ar' ? 'rtl' : 'ltr'}>
+    <div className={styles.wrap} dir={isHe || langInfo(draft.native).rtl ? 'rtl' : 'ltr'}>
       <div className={styles.progress} aria-hidden="true">
         <span style={{ width: `${((step + 1) / STEPS) * 100}%` }} />
       </div>
@@ -56,47 +57,26 @@ const Onboarding: FC = () => {
           </div>
           <h1 className={styles.brand}>{s.appName}</h1>
           <p className={styles.lead}>{s.tagline}</p>
-          <div className={styles.row}>
-            {LANGUAGES.map((l) => (
-              <button
-                key={l.code}
-                type="button"
-                className={clsx(ui.chip, draft.native === l.code && ui.chipOn)}
-                onClick={() => handleNative(l.code)}
-              >
-                {isHe ? l.he : l.name}
-              </button>
-            ))}
+          <div className={styles.langPick}>
+            <LanguageSelect label={s.nativeLang} value={draft.native} isHe={isHe} onChange={handleNative} />
           </div>
-          <p className={ui.label}>{s.nativeLang}</p>
         </section>
       )}
 
       {step === 1 && (
         <section className={styles.step}>
           <h2>{s.stepLangs}</h2>
-          <p className={ui.label}>{s.nativeLang}</p>
-          <div className={styles.row}>
-            {LANGUAGES.map((l) => (
-              <button key={l.code} type="button" className={clsx(ui.chip, draft.native === l.code && ui.chipOn)} onClick={() => handleNative(l.code)}>
-                <b className={styles.flag}>{l.flag}</b> {isHe ? l.he : l.name}
-              </button>
-            ))}
-          </div>
-          <p className={ui.label}>{s.targetLang}</p>
-          <div className={styles.grid2}>
-            {LANGUAGES.filter((l) => l.code !== draft.native).map((l) => (
-              <button
-                key={l.code}
-                type="button"
-                className={clsx(styles.bigOption, draft.target === l.code && styles.bigOn)}
-                onClick={() => patch({ target: l.code })}
-              >
-                <b className={styles.flagBig}>{l.flag}</b>
-                <span>{isHe ? l.he : l.name}</span>
-              </button>
-            ))}
-          </div>
+          <LanguageSelect label={s.nativeLang} value={draft.native} isHe={isHe} onChange={handleNative} />
+          <LanguageSelect
+            label={s.targetLang}
+            value={draft.target}
+            exclude={draft.native}
+            isHe={isHe}
+            onChange={(code) => patch({ target: code, accent: undefined })}
+            accent={draft.accent}
+            accentLabel={s.accentLabel}
+            onAccentChange={(accent) => patch({ accent })}
+          />
         </section>
       )}
 

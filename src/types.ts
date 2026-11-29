@@ -1,4 +1,7 @@
-export type LangCode = 'he' | 'en' | 'ar' | 'ru' | 'fr' | 'es';
+export type LangCode =
+  | 'he' | 'en' | 'ar' | 'ru' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'pl' | 'uk' | 'tr' | 'el'
+  | 'ro' | 'hu' | 'cs' | 'sv' | 'da' | 'nb' | 'fi' | 'hi' | 'bn' | 'ja' | 'ko' | 'zh' | 'th' | 'vi'
+  | 'id' | 'fil';
 export type Level = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 export type CorrectionStyle = 'instant' | 'gentle' | 'none';
 /** 'target': everything in the learned language. 'mixed': explanations in the native language. */
@@ -19,6 +22,8 @@ export interface Profile {
   level: Level;
   /** Last level used for each target language, so switching languages doesn't carry one level over. */
   levels?: Partial<Record<LangCode, Level>>;
+  /** Chosen accent/variant of the target language (its speech code, e.g. 'en-GB'); default = first. */
+  accent?: string;
   interests: string[];
   goal: Goal;
   tutor: TutorId;

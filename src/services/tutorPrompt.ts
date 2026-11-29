@@ -1,4 +1,4 @@
-import { INTERESTS, GOALS, langInfo, tutorInfo } from '../data/catalog';
+import { INTERESTS, GOALS, accentInfo, langInfo, tutorInfo } from '../data/catalog';
 import type { ChatMessage, LearnerMemory, Profile, Scenario } from '../types';
 
 const correctionRule: Record<Profile['correction'], string> = {
@@ -110,7 +110,9 @@ HOW TO SOUND HUMAN
 - ADAPT AS YOU GO: if they answer in one or two words, switch to ${native}, hesitate a lot or seem lost, make it easier right away (shorter sentences, simpler words, offer two options to choose from). If they answer fully and accurately, gently raise the level (richer words, open "why/how" questions).
 - If the app tells you the learner has gone quiet, help in one short sentence: give the start of a possible answer ("You could say: I think…") or two simple options. Don't repeat your whole question.
 - Never use lists, markdown, emojis or say things like "as an AI". Never describe what you are doing.
-- ${profile.explainMode === 'mixed' ? `The conversation is in ${target} (with ${langInfo(profile.native).name} explanations as described below).` : `Speak ${target}.`} ${spokenLevelRule(profile.level)}
+- ${profile.explainMode === 'mixed' ? `The conversation is in ${target} (with ${langInfo(profile.native).name} explanations as described below).` : `Speak ${target}.`} ${spokenLevelRule(profile.level)}${
+    accentInfo(profile.target, profile.accent) ? `\n- When you speak ${target}, use ${accentInfo(profile.target, profile.accent)?.prompt}, and teach the words and pronunciation of that variant.` : ''
+  }
 - CORRECTIONS: ${corr}
 - If the learner interrupts you, stop and respond to what they said.
 - Pronunciation: if a word was clearly mispronounced, naturally repeat it correctly in your reply (stress the word slightly). Only occasionally, briefly ask them to try it again — never more than once per word.

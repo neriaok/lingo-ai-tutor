@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FC } from 'react';
 import clsx from 'clsx';
-import { SCENARIOS, langInfo, tutorInfo } from '../../data/catalog';
+import { SCENARIOS, langInfo, targetSpeech, tutorInfo } from '../../data/catalog';
 import { useAppDispatch, useAppSelector } from '../../hooks/useAppDispatch';
 import { useStrings } from '../../hooks/useStrings';
 import { useLearnerMemory } from '../../hooks/useLearnerMemory';
@@ -134,7 +134,7 @@ const Call: FC = () => {
         systemInstruction: buildLiveInstruction(p, scenario, memoryRef.current, messagesRef.current, modeJustChanged),
         turnMode: p.turnMode,
         silenceMs: silenceFor(p),
-        languageCodes: [langInfo(p.target).speech, langInfo(p.native).speech],
+        languageCodes: [targetSpeech(p.target, p.accent), langInfo(p.native).speech],
         refreshInstruction: () => buildLiveInstruction(profileRef.current, scenario, memoryRef.current, messagesRef.current),
         opener: openerOverride ?? (messagesRef.current.length
           ? '(The learner is back after a short break. Welcome them back in one short sentence and continue the conversation right where it stopped.)'

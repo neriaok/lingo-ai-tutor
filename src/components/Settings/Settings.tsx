@@ -1,6 +1,6 @@
 import { useState, type FC } from 'react';
 import clsx from 'clsx';
-import { INTERESTS, LANGUAGES, LEVELS, TUTORS } from '../../data/catalog';
+import { INTERESTS, LEVELS, TUTORS } from '../../data/catalog';
 import { useAppDispatch, useAppSelector } from '../../hooks/useAppDispatch';
 import { useStrings } from '../../hooks/useStrings';
 import { updateProfile } from '../../features/profile/profileSlice';
@@ -12,6 +12,7 @@ import { clearAll } from '../../services/storage';
 import type { CorrectionStyle, LangCode, Profile, ThinkTime, TurnMode } from '../../types';
 import ApiKeyForm from '../ApiKeyForm';
 import ExplainToggle from '../ExplainToggle';
+import LanguageSelect from '../LanguageSelect';
 import ReminderSetting from '../ReminderSetting';
 import TutorPortrait from '../TutorPortrait';
 import Icon from '../Icon';
@@ -44,7 +45,7 @@ const Settings: FC = () => {
     if (code === draft.target) return {};
     const levels = { ...draft.levels, [draft.target]: draft.level };
     const known = levels[code];
-    return { target: code, levels, level: known ?? 'A1', ...(known ? {} : { explainMode: 'mixed' as const }) };
+    return { target: code, accent: undefined, levels, level: known ?? 'A1', ...(known ? {} : { explainMode: 'mixed' as const }) };
   };
 
   const handleNative = (code: LangCode): void =>
@@ -107,25 +108,20 @@ const Settings: FC = () => {
       </label>
 
       <div className={styles.field}>
-        <span className={ui.label}>{s.nativeLang}</span>
-        <div className={styles.row}>
-          {LANGUAGES.map((l) => (
-            <button key={l.code} type="button" className={clsx(ui.chip, draft.native === l.code && ui.chipOn)} onClick={() => handleNative(l.code)}>
-              {isHe ? l.he : l.name}
-            </button>
-          ))}
-        </div>
+        <LanguageSelect label={s.nativeLang} value={draft.native} isHe={isHe} onChange={handleNative} />
       </div>
 
       <div className={styles.field}>
-        <span className={ui.label}>{s.targetLang}</span>
-        <div className={styles.row}>
-          {LANGUAGES.filter((l) => l.code !== draft.native).map((l) => (
-            <button key={l.code} type="button" className={clsx(ui.chip, draft.target === l.code && ui.chipOn)} onClick={() => patch(targetPatch(l.code))}>
-              {isHe ? l.he : l.name}
-            </button>
-          ))}
-        </div>
+        <LanguageSelect
+          label={s.targetLang}
+          value={draft.target}
+          exclude={draft.native}
+          isHe={isHe}
+          onChange={(code) => patch(targetPatch(code))}
+          accent={draft.accent}
+          accentLabel={s.accentLabel}
+          onAccentChange={(accent) => patch({ accent })}
+        />
       </div>
 
       <div className={styles.field}>

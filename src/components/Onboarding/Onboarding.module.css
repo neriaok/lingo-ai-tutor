@@ -98,3 +98,4 @@
 .pick { width: 110px; margin-bottom: 6px; }
 .pickBig { width: 160px; }
 .heroPic { width: 200px; }
+.langPick { width: min(320px, 100%); text-align: start; }
