@@ -1,11 +1,12 @@
 import { useState, type FC } from 'react';
 import clsx from 'clsx';
-import { SCENARIOS, langInfo, tutorInfo } from '../../data/catalog';
+import { SCENARIOS, TUTORS, langInfo, tutorInfo } from '../../data/catalog';
 import { useAppDispatch, useAppSelector } from '../../hooks/useAppDispatch';
 import { useStrings } from '../../hooks/useStrings';
 import { removeSession, removeSessions } from '../../features/history/historySlice';
 import { resumeSession, setView } from '../../features/session/sessionSlice';
-import type { SavedSession } from '../../types';
+import { updateProfile } from '../../features/profile/profileSlice';
+import type { LangCode, SavedSession, TutorId } from '../../types';
 import Avatar from '../Avatar';
 import Icon from '../Icon';
 import ui from '../ui.module.css';
@@ -14,8 +15,16 @@ import styles from './History.module.css';
 const History: FC = () => {
   const dispatch = useAppDispatch();
   const s = useStrings();
-  const native = useAppSelector((st) => st.profile.data.native);
-  const sessions = useAppSelector((st) => st.history.sessions);
+  const profile = useAppSelector((st) => st.profile.data);
+  const native = profile.native;
+  const allSessions = useAppSelector((st) => st.history.sessions);
+  // Default view: the language you're learning now, all tutors.
+  const langsInHistory = [...new Set(allSessions.map((x) => x.target))];
+  const [langFilter, setLangFilter] = useState<LangCode | 'all'>(langsInHistory.includes(profile.target) ? profile.target : 'all');
+  const [tutorFilter, setTutorFilter] = useState<TutorId | 'all'>('all');
+  const sessions = allSessions.filter(
+    (x) => (langFilter === 'all' || x.target === langFilter) && (tutorFilter === 'all' || x.tutor === tutorFilter),
+  );
   const [openId, setOpenId] = useState<string | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -33,7 +42,21 @@ const History: FC = () => {
     return `${d.toLocaleDateString(isHe ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'short' })} · ${time}`;
   };
 
+  // Continue with the same tutor and language the conversation was held in.
   const handleContinue = (session: SavedSession): void => {
+    if (session.target !== profile.target) {
+      dispatch(
+        updateProfile({
+          target: session.target,
+          tutor: session.tutor,
+          accent: undefined,
+          levels: { ...profile.levels, [profile.target]: profile.level },
+          level: profile.levels?.[session.target] ?? session.level,
+        }),
+      );
+    } else if (session.tutor !== profile.tutor) {
+      dispatch(updateProfile({ tutor: session.tutor }));
+    }
     dispatch(resumeSession(session));
   };
 
@@ -104,7 +127,42 @@ const History: FC = () => {
         </div>
       )}
 
-      {sessions.length === 0 && <p className={clsx(ui.card, styles.empty)}>{s.noHistory}</p>}
+      {allSessions.length > 0 && (
+        <div className={styles.filters}>
+          <select
+            className={styles.filter}
+            value={langFilter}
+            aria-label={s.filterLang}
+            onChange={(e) => {
+              const v = e.target.value;
+              setLangFilter(v === 'all' ? 'all' : (langsInHistory.find((l) => l === v) ?? 'all'));
+              setSelected(new Set());
+            }}
+          >
+            <option value="all">{s.allLanguages}</option>
+            {langsInHistory.map((l) => (
+              <option key={l} value={l}>{isHe ? langInfo(l).he : langInfo(l).name}</option>
+            ))}
+          </select>
+          <select
+            className={styles.filter}
+            value={tutorFilter}
+            aria-label={s.filterTutor}
+            onChange={(e) => {
+              const v = e.target.value;
+              setTutorFilter(v === 'all' ? 'all' : (TUTORS.find((t) => t.id === v)?.id ?? 'all'));
+              setSelected(new Set());
+            }}
+          >
+            <option value="all">{s.allTutors}</option>
+            {TUTORS.map((t) => (
+              <option key={t.id} value={t.id}>{t.name}</option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {sessions.length === 0 && <p className={clsx(ui.card, styles.empty)}>{allSessions.length ? s.noHistoryFiltered : s.noHistory}</p>}
 
       <ul className={styles.list}>
         {sessions.map((x) => {
@@ -129,7 +187,7 @@ const History: FC = () => {
                 <Avatar tutor={x.tutor} size={54} />
                 <span className={styles.meta}>
                   <strong>{sc.title[isHe ? 'he' : 'en']} · {tutorInfo(x.tutor).name}</strong>
-                  <small>{dayLabel(x.updatedAt)} · {turns} {s.turns} · {x.level}</small>
+                  <small>{dayLabel(x.updatedAt)} · {turns} {s.turns} · {langFilter === 'all' ? `${isHe ? langInfo(x.target).he : langInfo(x.target).name} ` : ''}{x.level}</small>
                 </span>
                 {x.summary ? (
                   <span className={styles.score}>{x.summary.score}</span>

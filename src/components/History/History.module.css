@@ -47,3 +47,5 @@
 .tutor { justify-self: start; background: var(--card); }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .actions button:first-child { flex: 1; }
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.filter { min-height: 44px; padding: 0 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; font-size: 15px; }
