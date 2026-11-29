@@ -131,4 +131,6 @@ export interface SavedSession {
   updatedAt: number;
   messages: ChatMessage[];
   summary: SessionSummary | null;
+  /** The learner hung up (even if no summary came back), so it isn't offered for resuming. */
+  ended?: boolean;
 }

@@ -18,7 +18,7 @@ const Home: FC = () => {
   const sessions = useAppSelector((st) => st.history.sessions);
   // Offer to pick up a call that was cut off in the last 24 hours.
   const unfinished = sessions.find(
-    (x) => !x.summary && x.target === profile.target && Date.now() - x.updatedAt < 86_400_000 && x.messages.some((m) => m.role === 'user'),
+    (x) => !x.summary && !x.ended && x.target === profile.target && Date.now() - x.updatedAt < 86_400_000 && x.messages.some((m) => m.role === 'user'),
   );
   const isHe = profile.native === 'he';
   const tutor = tutorInfo(profile.tutor);

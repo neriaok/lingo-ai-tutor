@@ -10,6 +10,7 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { useTutorVoice } from '../../hooks/useTutorVoice';
 import { useFeedbackMutation, useSummarizeMutation, useTutorTurnMutation, type AiError } from '../../features/ai/aiApi';
 import { updateProfile } from '../../features/profile/profileSlice';
+import { markSessionEnded } from '../../features/history/historySlice';
 import { addMinutes, addMistake, addXp, saveWord } from '../../features/progress/progressSlice';
 import { addMessage, setSummary, setView, updateMessage } from '../../features/session/sessionSlice';
 import { LiveTutor, type CallState } from '../../services/gemini/liveTutor';
@@ -41,7 +42,7 @@ const Call: FC = () => {
   const s = useStrings();
   const say = useTutorVoice();
   const profile = useAppSelector((st) => st.profile.data);
-  const { messages, scenarioId, startedAt } = useAppSelector((st) => st.session);
+  const { messages, scenarioId, startedAt, id: sessionId } = useAppSelector((st) => st.session);
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
   const cards = useAppSelector((st) => st.progress.cards);
@@ -340,6 +341,7 @@ const Call: FC = () => {
     await tutorRef.current?.stop();
     tutorRef.current = null;
     stopSpeaking();
+    if (sessionId) dispatch(markSessionEnded(sessionId));
     const userTurns = messages.filter((m) => m.role === 'user').length;
     if (userTurns < 2) {
       dispatch(setView('home'));
