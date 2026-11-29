@@ -108,6 +108,24 @@ const Settings: FC = () => {
       </label>
 
       <div className={styles.field}>
+        <span className={ui.label}>{s.genderLabel}</span>
+        <div className={styles.genderRow} role="radiogroup" aria-label={s.genderLabel}>
+          {(['male', 'female'] as const).map((g) => (
+            <button
+              key={g}
+              type="button"
+              role="radio"
+              aria-checked={draft.gender === g}
+              className={clsx(ui.chip, draft.gender === g && ui.chipOn)}
+              onClick={() => patch({ gender: g })}
+            >
+              {g === 'male' ? s.genderMale : s.genderFemale}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className={styles.field}>
         <LanguageSelect label={s.nativeLang} value={draft.native} isHe={isHe} onChange={handleNative} />
       </div>
 

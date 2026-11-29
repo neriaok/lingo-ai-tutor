@@ -24,3 +24,4 @@
 .backupBox { width: 100%; padding: 10px 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); font: 13px/1.4 ui-monospace, Menlo, monospace; resize: vertical; }
 .toggle span { display: grid; }
 .toggleHint { color: var(--muted); font-size: 13px; }
+.genderRow { display: flex; gap: 8px; flex-wrap: wrap; }

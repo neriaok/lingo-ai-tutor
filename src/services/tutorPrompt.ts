@@ -26,7 +26,7 @@ const learnerLine = (profile: Profile): string => {
     .filter(Boolean)
     .join(', ');
   const goal = GOALS.find((g) => g.id === profile.goal)?.en ?? 'conversation';
-  return `Learner: ${profile.name || 'the learner'}; native language ${native}; learning ${target}; CEFR level ${profile.level}; goal: ${goal}; interests: ${interests || 'general'}.`;
+  return `Learner: ${profile.name || 'the learner'}; native language ${native}; learning ${target}; CEFR level ${profile.level}; goal: ${goal}; interests: ${interests || 'general'}.${profile.gender ? ` The learner is ${profile.gender}: whenever a language marks gender (e.g. Hebrew, Arabic, French, Spanish, Russian), address them and form their example sentences in the ${profile.gender === 'male' ? 'masculine' : 'feminine'} form.` : ''}`;
 };
 
 const memoryLines = (memory?: LearnerMemory): string => {
@@ -188,7 +188,7 @@ export const buildTutorPrompt = (profile: Profile, scenario: Scenario, history: 
 
   return `You are ${tutor.name}, a ${target} conversation tutor inside a language-learning app. Personality: ${tutor.persona}.
 Your style: ${tutor.styleNotes.join(' ')}
-Learner: ${profile.name || 'the learner'}; native language ${native}; learning ${target}; CEFR level ${profile.level}; goal: ${goal}; interests: ${interests || 'general'}.
+Learner: ${profile.name || 'the learner'}; native language ${native}; learning ${target}; CEFR level ${profile.level}; goal: ${goal}; interests: ${interests || 'general'}.${profile.gender ? ` The learner is ${profile.gender}: whenever a language marks gender (e.g. Hebrew, Arabic, French, Spanish, Russian), address them and form their example sentences in the ${profile.gender === 'male' ? 'masculine' : 'feminine'} form.` : ''}
 Activity: ${scenario.brief}
 
 RULES

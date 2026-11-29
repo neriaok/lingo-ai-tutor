@@ -17,6 +17,8 @@ export type View = 'onboarding' | 'home' | 'call' | 'vocab' | 'summary' | 'setti
 
 export interface Profile {
   name: string;
+  /** How the tutor addresses the learner grammatically (Hebrew, Arabic, French… are gendered). */
+  gender?: 'male' | 'female';
   native: LangCode;
   target: LangCode;
   level: Level;

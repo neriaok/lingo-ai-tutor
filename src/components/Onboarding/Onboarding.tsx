@@ -181,6 +181,21 @@ const Onboarding: FC = () => {
             onChange={(e) => patch({ name: e.target.value })}
             onKeyDown={(e) => e.key === 'Enter' && setStep(7)}
           />
+          <p className={ui.label}>{s.genderLabel}</p>
+          <div className={styles.genderRow} role="radiogroup" aria-label={s.genderLabel}>
+            {(['male', 'female'] as const).map((g) => (
+              <button
+                key={g}
+                type="button"
+                role="radio"
+                aria-checked={draft.gender === g}
+                className={clsx(ui.chip, draft.gender === g && ui.chipOn)}
+                onClick={() => patch({ gender: g })}
+              >
+                {g === 'male' ? s.genderMale : s.genderFemale}
+              </button>
+            ))}
+          </div>
         </section>
       )}
 
