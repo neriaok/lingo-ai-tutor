@@ -196,6 +196,10 @@ export class LiveTutor {
       (lvl) => this.ev.onMicLevel(lvl),
     );
     this.mic.setMuted(this.muted);
+    // Opening the mic switches the phone into call-audio mode, which re-routes the speaker for a
+    // moment; let it settle so the greeting's first words aren't swallowed.
+    await new Promise((r) => window.setTimeout(r, 600));
+    if (this.closedByUser) return;
     this.sendTurn(this.opts.opener);
   }
 

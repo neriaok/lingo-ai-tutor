@@ -14,6 +14,7 @@ export class PcmPlayer {
   private sources = new Set<AudioBufferSourceNode>();
   private idleTimer = 0;
   private keepAlive: AudioBufferSourceNode | null = null;
+  private warm = false;
 
   constructor(private sampleRate = 24000) {
     this.ctx = new AudioContext();
@@ -78,7 +79,10 @@ export class PcmPlayer {
     src.connect(this.gain);
     // After a pause, start slightly later so the very first samples aren't clipped.
     const fresh = this.nextTime < this.ctx.currentTime;
-    const start = Math.max(this.ctx.currentTime + (fresh ? 0.12 : 0.03), this.nextTime);
+    // The very first reply of a call gets a little more room while the output warms up.
+    const lead = !this.warm ? 0.25 : fresh ? 0.12 : 0.03;
+    this.warm = true;
+    const start = Math.max(this.ctx.currentTime + lead, this.nextTime);
     src.start(start);
     this.nextTime = start + audio.duration;
     this.sources.add(src);
