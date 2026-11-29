@@ -7,6 +7,8 @@ LAYOUT: one phone-width column (max 560px), sticky composer, wraps cleanly at 36
 */
 :root {
   color-scheme: light dark;
+  /* Status-bar height: the Android app draws edge-to-edge (Capacitor also exposes it as a variable). */
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
   --bg: light-dark(#fffaf0, #141318);
   --card: light-dark(#ffffff, #201e26);
   --ink: light-dark(#1b1b1f, #f5f2ea);

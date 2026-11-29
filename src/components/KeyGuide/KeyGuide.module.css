@@ -9,7 +9,7 @@
 @media (min-width: 600px) { .overlay { place-items: center; } }
 .sheet {
   width: min(480px, 100%);
-  max-height: 96dvh;
+  max-height: calc(100dvh - var(--safe-top) - 8px);
   display: flex;
   flex-direction: column;
   border-radius: 24px 24px 0 0;

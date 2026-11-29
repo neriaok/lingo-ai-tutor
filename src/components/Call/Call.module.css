@@ -13,7 +13,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: max(10px, env(safe-area-inset-top)) max(4vw, 12px) 4px;
+  padding: max(10px, var(--safe-top)) max(4vw, 12px) 4px;
 }
 .topBtn { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.08); color: inherit; }
 [dir='rtl'] .flip { display: inline-flex; transform: scaleX(-1); }
