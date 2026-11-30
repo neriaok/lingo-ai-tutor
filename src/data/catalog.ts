@@ -219,7 +219,7 @@ export const TUTORS: TutorInfo[] = [
       'If you explain a joke or wordplay, keep it to one short line — it is a great way to teach idioms.',
     ],
     voice: 'Puck', pitch: 0.95, skin: '#8d5a3b', hair: '#2a1a12', shirt: '#ffb703', style: 'curly', glasses: false,
-    clips: ['idle', 'talk'], videoBg: '#eec14c',
+    clips: ['idle', 'talk'], videoBg: '#f5bb24',
   },
 ];
 
