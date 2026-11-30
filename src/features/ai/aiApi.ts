@@ -29,7 +29,8 @@ const normalizeTurn = (raw: unknown): TutorTurn => {
   return {
     reply: str(o.reply) || '…',
     translation: str(o.translation),
-    correction: toCorrection(o.correction),
+    // A misheard transcript (wrong script/language) must never become a "mistake".
+    correction: o.transcriptReliable === false ? null : toCorrection(o.correction),
     newWords: arr(o.newWords)
       .map((w) => {
         const x = (w ?? {}) as Record<string, unknown>;
