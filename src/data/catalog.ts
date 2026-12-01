@@ -209,7 +209,7 @@ export const TUTORS: TutorInfo[] = [
       'Give crisp, honest feedback in one sentence, then move on. Use precise vocabulary and model well-structured answers.',
     ],
     voice: 'Kore', pitch: 1.05, skin: '#f7d9c4', hair: '#b5532a', shirt: '#4361ee', style: 'bun', glasses: true,
-    clips: ['idle', 'talk'], videoBg: '#f5bb24', softVoice: true, talkRate: 1.25,
+    clips: ['idle', 'talk'], videoBg: '#f5bb24', softVoice: true, talkRate: 1.4,
   },
   {
     id: 'sam', name: 'Sam', he: 'מצחיק — בדיחות וצחוקים', en: 'Funny — jokes & laughs',
