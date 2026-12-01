@@ -43,6 +43,8 @@ const VideoAvatar: FC<VideoAvatarProps> = ({ tutor, mode, className, onFail }) =
     let peak = 0.06;
     const start = t.talkStart ?? 0;
     v.currentTime = start;
+    v.defaultPlaybackRate = t.talkRate ?? 1;
+    v.playbackRate = t.talkRate ?? 1;
     let lastVoice = -Infinity;
     let shownAt = 0;
     let on = false;
@@ -58,6 +60,7 @@ const VideoAvatar: FC<VideoAvatarProps> = ({ tutor, mode, className, onFail }) =
         on = true;
         shownAt = now;
         window.clearTimeout(resetTimer);
+        v.playbackRate = t.talkRate ?? 1;
         v.play().catch(() => undefined);
         setTalking(true);
       } else if (!voice && on && now - shownAt > MIN_TALK_MS) {
@@ -77,7 +80,7 @@ const VideoAvatar: FC<VideoAvatarProps> = ({ tutor, mode, className, onFail }) =
       cancelAnimationFrame(raf);
       window.clearTimeout(resetTimer);
     };
-  }, [lipsync, t.talkStart, t.softVoice]);
+  }, [lipsync, t.talkStart, t.softVoice, t.talkRate]);
 
   return (
     <div className={clsx(styles.frame, className)} style={{ ['--avatar-bg' as string]: t.videoBg ?? 'var(--sun)' }}>

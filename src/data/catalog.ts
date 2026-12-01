@@ -168,6 +168,8 @@ export interface TutorInfo {
   talkStart?: number;
   /** Soft voice: judge "talking" against the voice's own recent peak instead of a fixed level. */
   softVoice?: boolean;
+  /** Playback speed of the talking clip, so the lips keep pace with the voice (default 1). */
+  talkRate?: number;
   /** Background colour of those clips, used for the stage behind them. */
   videoBg?: string;
 }
@@ -207,7 +209,7 @@ export const TUTORS: TutorInfo[] = [
       'Give crisp, honest feedback in one sentence, then move on. Use precise vocabulary and model well-structured answers.',
     ],
     voice: 'Kore', pitch: 1.05, skin: '#f7d9c4', hair: '#b5532a', shirt: '#4361ee', style: 'bun', glasses: true,
-    clips: ['idle', 'talk'], videoBg: '#f5bb24', softVoice: true,
+    clips: ['idle', 'talk'], videoBg: '#f5bb24', softVoice: true, talkRate: 1.25,
   },
   {
     id: 'sam', name: 'Sam', he: 'מצחיק — בדיחות וצחוקים', en: 'Funny — jokes & laughs',
