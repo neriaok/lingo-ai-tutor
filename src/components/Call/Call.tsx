@@ -94,11 +94,15 @@ const Call: FC = () => {
 
   /** Adds written feedback (translation, correction, words) to a tutor message. */
   const enrich = useCallback(
-    async (messageId: string, learner: string, tutorText: string) => {
+    async (messageId: string, learner: string, tutorText: string, userMsgId?: string) => {
       const goalTexts = (scenario.goals ?? []).map((g) => g.en);
       const res = await feedback({ profile: profileRef.current, learner, tutor: tutorText, goals: goalTexts });
       if ('data' in res && res.data) {
         dispatch(updateMessage({ id: messageId, patch: { turn: res.data, pending: false } }));
+        // Speech recognition sometimes writes the learner's words in the wrong language or script;
+        // show the version the feedback step rebuilt from what the tutor actually understood.
+        const heard = res.data.heard?.trim();
+        if (userMsgId && heard && heard !== learner.trim()) dispatch(updateMessage({ id: userMsgId, patch: { text: heard } }));
         // Mission checklist: the same feedback call reports which goals were just achieved.
         const fresh = (res.data.goalsDone ?? []).filter((i) => i < goalTexts.length && !goalsDoneRef.current.has(i));
         if (fresh.length) {
@@ -153,15 +157,17 @@ const Call: FC = () => {
         onMicLevel: setMicLevel,
         onSong: setSong,
         onTurn: ({ user, tutor: tutorText }) => {
+          let userMsgId: string | undefined;
           if (user && !typedRef.current) {
-            dispatch(addMessage({ id: uid(), role: 'user', text: user, via: 'voice' }));
+            userMsgId = uid();
+            dispatch(addMessage({ id: userMsgId, role: 'user', text: user, via: 'voice' }));
             dispatch(addXp(5));
           }
           typedRef.current = false;
           const id = uid();
           dispatch(addMessage({ id, role: 'tutor', text: tutorText, via: 'voice', pending: true }));
           setUserCaption('');
-          void enrich(id, user, tutorText);
+          void enrich(id, user, tutorText, userMsgId);
         },
       },
     );

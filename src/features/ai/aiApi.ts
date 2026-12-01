@@ -46,6 +46,7 @@ const normalizeTurn = (raw: unknown): TutorTurn => {
       const query = sg && typeof sg === 'object' ? str(sg.query).trim() : '';
       return query ? { query: query.slice(0, 120), why: str(sg?.why).slice(0, 160) } : null;
     })(),
+    heard: str(o.heard).slice(0, 400),
     goalsDone: arr(o.goalsDone).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < 10),
   };
 };

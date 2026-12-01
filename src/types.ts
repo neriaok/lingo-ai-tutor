@@ -73,6 +73,8 @@ export interface TutorTurn {
   song?: { query: string; why: string } | null;
   /** Indexes of mission goals achieved in this exchange (role-plays with a checklist). */
   goalsDone?: number[];
+  /** The learner's line with speech-recognition errors fixed (their own mistakes kept). */
+  heard?: string;
 }
 
 export interface ChatMessage {
