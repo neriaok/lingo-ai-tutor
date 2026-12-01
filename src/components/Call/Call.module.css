@@ -156,3 +156,7 @@
 .missionDone { background: #2ec4b6; color: #fff; }
 .missionDone .goalBox { border-color: #fff; }
 .beginnerTag { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 99px; background: rgba(255, 255, 255, 0.55); color: #1b1b1f; font-size: 14px; font-weight: 700; }
+.endedScreen { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 10px; background: var(--bg); color: var(--ink); animation: endedIn 0.25s ease-out; }
+.endedScreen strong { font-size: 22px; }
+.endedScreen span { color: var(--muted); font-size: 18px; font-variant-numeric: tabular-nums; }
+@keyframes endedIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }

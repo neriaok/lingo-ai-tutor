@@ -4,7 +4,7 @@ import { SCENARIOS, langInfo, levelIndex, tutorInfo } from '../../data/catalog';
 import { useAppDispatch, useAppSelector } from '../../hooks/useAppDispatch';
 import { useStrings } from '../../hooks/useStrings';
 import { dayKey } from '../../features/progress/progressSlice';
-import { resumeSession, setView, startSession } from '../../features/session/sessionSlice';
+import { dismissPendingSummary, openPendingSummary, resumeSession, setView, startSession } from '../../features/session/sessionSlice';
 import TutorPortrait from '../TutorPortrait';
 import Avatar from '../Avatar';
 import { useContinueSession } from '../../hooks/useContinueSession';
@@ -19,6 +19,7 @@ const Home: FC = () => {
   const { xp, streak, cards, minutesByDay } = useAppSelector((st) => st.progress);
   const sessions = useAppSelector((st) => st.history.sessions);
   const topics = sessions.filter((x) => x.topic);
+  const pending = useAppSelector((st) => st.session.pendingSummary);
   const continueSession = useContinueSession();
   // Offer to pick up a call with the current tutor that was cut off in the last 24 hours.
   const unfinished = sessions.find(
@@ -70,6 +71,32 @@ const Home: FC = () => {
           </button>
         </div>
       </section>
+
+      {pending && (
+        <div className={clsx(ui.card, styles.summaryCard)} role="status" aria-live="polite">
+          <button
+            type="button"
+            className={styles.summaryOpen}
+            onClick={() => dispatch(openPendingSummary())}
+            disabled={pending.status !== 'ready'}
+          >
+            <Avatar tutor={pending.tutor} size={44} />
+            <span className={styles.reviewText}>
+              <strong>📝 {s.summaryWith}{tutorInfo(pending.tutor).name}</strong>
+              <small>
+                {pending.minutes} {s.minutesShort}
+                {pending.newWords > 0 ? ` · ${pending.newWords} ${s.newWordsShort}` : ''} ·{' '}
+                {pending.status === 'loading' ? s.preparingSummary : pending.status === 'failed' ? s.summaryFailed : s.tapToView}
+              </small>
+            </span>
+            {pending.status === 'ready' && pending.summary && <span className={styles.badge}>{pending.summary.score}</span>}
+            {pending.status === 'loading' && <span className={styles.spinner} aria-hidden="true" />}
+          </button>
+          <button type="button" className={styles.summaryClose} onClick={() => dispatch(dismissPendingSummary())} aria-label={s.closeChat}>
+            ✕
+          </button>
+        </div>
+      )}
 
       {unfinished && (
         <button type="button" className={styles.resume} onClick={() => dispatch(resumeSession(unfinished))}>

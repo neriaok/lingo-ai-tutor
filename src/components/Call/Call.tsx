@@ -10,9 +10,9 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { useTutorVoice } from '../../hooks/useTutorVoice';
 import { useFeedbackMutation, useSummarizeMutation, useTutorTurnMutation, type AiError } from '../../features/ai/aiApi';
 import { updateProfile } from '../../features/profile/profileSlice';
-import { markSessionEnded } from '../../features/history/historySlice';
+import { markSessionEnded, setSessionSummary } from '../../features/history/historySlice';
 import { addMinutes, addMistake, addXp, saveWord } from '../../features/progress/progressSlice';
-import { addMessage, setSummary, setView, updateMessage } from '../../features/session/sessionSlice';
+import { addMessage, setView, summaryArrived, summaryPending, updateMessage } from '../../features/session/sessionSlice';
 import { LiveTutor, type CallState } from '../../services/gemini/liveTutor';
 import { buildLiveInstruction } from '../../services/tutorPrompt';
 import { isAndroidApp, onBackgroundCallAction, pingBackgroundCall, startBackgroundCall, stopBackgroundCall } from '../../services/nativeCall';
@@ -48,7 +48,7 @@ const Call: FC = () => {
   const cards = useAppSelector((st) => st.progress.cards);
   const [chatTurn, { isLoading: chatLoading }] = useTutorTurnMutation();
   const [feedback] = useFeedbackMutation();
-  const [summarize, { isLoading: summarizing }] = useSummarizeMutation();
+  const [summarize] = useSummarizeMutation();
 
   const audioPlaying = useSpeaking();
   const [mode, setMode] = useState<Mode>('voice');
@@ -355,27 +355,38 @@ const Call: FC = () => {
     dispatch(updateProfile({ level }));
   };
 
+  const [endedFor, setEndedFor] = useState<number | null>(null);
+
+  // Hang up like a phone: a brief "call ended" card, then home. The summary is prepared in the
+  // background and offered on the home screen when it's ready.
   const handleEnd = async (): Promise<void> => {
     await tutorRef.current?.stop();
     tutorRef.current = null;
     stopSpeaking();
     if (sessionId) dispatch(markSessionEnded(sessionId));
     const userTurns = messages.filter((m) => m.role === 'user').length;
-    if (userTurns < 2) {
+    if (userTurns < 2 || !sessionId) {
       dispatch(setView('home'));
       return;
     }
-    // The summary is a bonus — don't keep the learner on the call screen if it's slow.
-    const res = await Promise.race([
-      summarize({ profile, history: messages }),
-      new Promise<{ error: string }>((r) => window.setTimeout(() => r({ error: 'timeout' }), 15000)),
-    ]);
-    if ('data' in res && res.data) {
-      dispatch(addXp(res.data.xp));
-      dispatch(setSummary(res.data));
-    } else {
-      dispatch(setView('home'));
-    }
+    const seconds = Math.round((Date.now() - startedAt) / 1000);
+    const newWords = messages.reduce((n, m) => n + (m.turn?.newWords.length ?? 0), 0);
+    dispatch(summaryPending({ sessionId, scenarioId, tutor: profile.tutor, minutes: Math.max(1, Math.round(seconds / 60)), newWords }));
+    const history = messages;
+    const who = profile;
+    void summarize({ profile: who, history })
+      .then((res) => {
+        if ('data' in res && res.data) {
+          dispatch(addXp(res.data.xp));
+          dispatch(setSessionSummary({ id: sessionId, summary: res.data }));
+          dispatch(summaryArrived({ sessionId, summary: res.data }));
+        } else {
+          dispatch(summaryArrived({ sessionId, summary: null }));
+        }
+      })
+      .catch(() => dispatch(summaryArrived({ sessionId, summary: null })));
+    setEndedFor(seconds);
+    window.setTimeout(() => dispatch(setView('home')), 1100);
   };
 
   const live = callState === 'listening' || callState === 'speaking' || callState === 'thinking';
@@ -399,7 +410,7 @@ const Call: FC = () => {
     speaking: s.callSpeaking,
     reconnecting: s.callReconnecting,
     paused: s.callPaused,
-    ended: summarizing ? s.preparingSummary : s.endCall,
+    ended: s.endCall,
     error: s.callError,
   };
   useWakeLock(live);
@@ -465,6 +476,18 @@ const Call: FC = () => {
         <h2>{s.noKeyTitle}</h2>
         <ApiKeyForm initialKey="" onValid={(apiKey) => { dispatch(updateProfile({ apiKey })); dispatch(setView('home')); }} />
         <button type="button" className={clsx(ui.btn, ui.ghost)} onClick={() => dispatch(setView('home'))}>{s.backHome}</button>
+      </div>
+    );
+  }
+
+  if (endedFor !== null) {
+    const mm = Math.floor(endedFor / 60);
+    const ss = String(endedFor % 60).padStart(2, '0');
+    return (
+      <div className={styles.endedScreen} role="status">
+        <Avatar tutor={profile.tutor} size={110} />
+        <strong>{s.callEnded}</strong>
+        <span dir="ltr">{mm}:{ss}</span>
       </div>
     );
   }
@@ -646,16 +669,16 @@ const Call: FC = () => {
             <span>{s.yourTurnShort}</span>
           </button>
         )}
-        <button type="button" className={clsx(styles.ctrl, styles.hang)} onClick={() => void handleEnd()} disabled={summarizing}>
+        <button type="button" className={clsx(styles.ctrl, styles.hang)} onClick={() => void handleEnd()} disabled={endedFor !== null}>
           <Icon name="phoneOff" />
-          <span>{summarizing ? s.preparingSummary : s.endCall}</span>
+          <span>{s.endCall}</span>
         </button>
       </footer>
 
       {chatOpen && (
         <ChatPanel
           messages={messages}
-          busy={chatLoading || summarizing}
+          busy={chatLoading}
           targetRtl={target.rtl}
           nativeRtl={nativeRtl}
           savedWords={savedWords}

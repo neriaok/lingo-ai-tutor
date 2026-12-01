@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { ChatMessage, SavedSession, SessionSummary, View } from '../../types';
+import type { ChatMessage, SavedSession, SessionSummary, TutorId, View } from '../../types';
 
 export interface SessionState {
   view: View;
@@ -12,6 +12,18 @@ export interface SessionState {
   summary: SessionSummary | null;
   /** True when the current conversation was reopened from history. */
   resumed: boolean;
+  /** The last call's summary, prepared in the background after hanging up. */
+  pendingSummary: PendingSummary | null;
+}
+
+export interface PendingSummary {
+  sessionId: string;
+  scenarioId: string;
+  tutor: TutorId;
+  minutes: number;
+  newWords: number;
+  status: 'loading' | 'ready' | 'failed';
+  summary?: SessionSummary;
 }
 
 const newId = (): string => `s-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -25,6 +37,7 @@ const initialState: SessionState = {
   createdAt: 0,
   summary: null,
   resumed: false,
+  pendingSummary: null,
 };
 
 const sessionSlice = createSlice({
@@ -66,8 +79,39 @@ const sessionSlice = createSlice({
       state.summary = action.payload;
       state.view = 'summary';
     },
+    summaryPending: (state, action: PayloadAction<Omit<PendingSummary, 'status'>>) => {
+      state.pendingSummary = { ...action.payload, status: 'loading' };
+    },
+    summaryArrived: (state, action: PayloadAction<{ sessionId: string; summary: SessionSummary | null }>) => {
+      const p = state.pendingSummary;
+      if (!p || p.sessionId !== action.payload.sessionId) return;
+      p.status = action.payload.summary ? 'ready' : 'failed';
+      if (action.payload.summary) p.summary = action.payload.summary;
+    },
+    openPendingSummary: (state) => {
+      const p = state.pendingSummary;
+      if (!p?.summary) return;
+      state.summary = p.summary;
+      state.scenarioId = p.scenarioId;
+      state.pendingSummary = null;
+      state.view = 'summary';
+    },
+    dismissPendingSummary: (state) => {
+      state.pendingSummary = null;
+    },
   },
 });
 
-export const { setView, startSession, resumeSession, addMessage, updateMessage, setSummary } = sessionSlice.actions;
+export const {
+  setView,
+  startSession,
+  resumeSession,
+  addMessage,
+  updateMessage,
+  setSummary,
+  summaryPending,
+  summaryArrived,
+  openPendingSummary,
+  dismissPendingSummary,
+} = sessionSlice.actions;
 export default sessionSlice.reducer;
