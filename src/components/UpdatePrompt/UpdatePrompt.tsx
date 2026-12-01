@@ -5,6 +5,8 @@ import { fetchRemoteVersion, runUpdate, type UpdateProgress } from '../../servic
 import styles from './UpdatePrompt.module.css';
 
 const CHECK_EVERY_MS = 10 * 60 * 1000;
+/** Fired (with the new commit as detail) to start updating right away. */
+export const RUN_UPDATE_EVENT = 'lingo:run-update';
 
 /** "New version" bar with a real progress bar while the update downloads and installs. */
 const UpdatePrompt: FC = () => {
@@ -41,10 +43,21 @@ const UpdatePrompt: FC = () => {
     };
   }, [check]);
 
-  const handleUpdate = (): void => {
+  const handleUpdate = useCallback((): void => {
     setProgress({ step: 'download', percent: 0 });
     void runUpdate(setProgress);
-  };
+  }, []);
+
+  // Settings' "Check for updates" button starts the same update flow.
+  useEffect(() => {
+    const onRun = (e: Event): void => {
+      const commit = (e as CustomEvent<string>).detail;
+      if (commit) setAvailable(commit);
+      handleUpdate();
+    };
+    window.addEventListener(RUN_UPDATE_EVENT, onRun);
+    return () => window.removeEventListener(RUN_UPDATE_EVENT, onRun);
+  }, [handleUpdate]);
 
   const show = (needRefresh || available) && !dismissed;
   if (!show && !progress) return null;

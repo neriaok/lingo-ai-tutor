@@ -13,6 +13,7 @@ import type { CorrectionStyle, LangCode, Profile, ThinkTime, TurnMode } from '..
 import ApiKeyForm from '../ApiKeyForm';
 import ExplainToggle from '../ExplainToggle';
 import LanguageSelect from '../LanguageSelect';
+import UpdateCheck from '../UpdateCheck';
 import ReminderSetting from '../ReminderSetting';
 import TutorPortrait from '../TutorPortrait';
 import Icon from '../Icon';
@@ -311,6 +312,7 @@ const Settings: FC = () => {
         </button>
       </div>
 
+      <UpdateCheck />
       <p className={styles.version} dir="ltr">Lingo · {__APP_VERSION__}</p>
       {conn && (
         <p className={styles.version}>
