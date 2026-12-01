@@ -16,14 +16,23 @@ const historySlice = createSlice({
   reducers: {
     upsertSession: (state, action: PayloadAction<SavedSession>) => {
       const i = state.sessions.findIndex((s) => s.id === action.payload.id);
-      const ended = i >= 0 ? state.sessions[i].ended : undefined;
+      const prev = i >= 0 ? state.sessions[i] : undefined;
       if (i >= 0) state.sessions.splice(i, 1);
-      state.sessions.unshift({ ...action.payload, ended: action.payload.ended ?? ended });
-      state.sessions = state.sessions.slice(0, MAX_SESSIONS);
+      state.sessions.unshift({ ...action.payload, ended: action.payload.ended ?? prev?.ended, topic: action.payload.topic ?? prev?.topic });
+      // Personal topics are never dropped; only ordinary conversations are capped.
+      let kept = 0;
+      state.sessions = state.sessions.filter((x) => x.topic || (kept += 1) <= MAX_SESSIONS);
     },
     markSessionEnded: (state, action: PayloadAction<string>) => {
       const found = state.sessions.find((s) => s.id === action.payload);
       if (found) found.ended = true;
+    },
+    setTopic: (state, action: PayloadAction<{ id: string; topic: string | null }>) => {
+      const found = state.sessions.find((x) => x.id === action.payload.id);
+      if (!found) return;
+      const name = action.payload.topic?.trim();
+      if (name) found.topic = name.slice(0, 60);
+      else delete found.topic;
     },
     removeSession: (state, action: PayloadAction<string>) => {
       state.sessions = state.sessions.filter((s) => s.id !== action.payload);
@@ -35,5 +44,5 @@ const historySlice = createSlice({
   },
 });
 
-export const { upsertSession, markSessionEnded, removeSession, removeSessions } = historySlice.actions;
+export const { upsertSession, markSessionEnded, setTopic, removeSession, removeSessions } = historySlice.actions;
 export default historySlice.reducer;

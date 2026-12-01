@@ -3,10 +3,10 @@ import clsx from 'clsx';
 import { SCENARIOS, TUTORS, langInfo, tutorInfo } from '../../data/catalog';
 import { useAppDispatch, useAppSelector } from '../../hooks/useAppDispatch';
 import { useStrings } from '../../hooks/useStrings';
-import { removeSession, removeSessions } from '../../features/history/historySlice';
-import { resumeSession, setView } from '../../features/session/sessionSlice';
-import { updateProfile } from '../../features/profile/profileSlice';
-import type { LangCode, SavedSession, TutorId } from '../../types';
+import { removeSession, removeSessions, setTopic } from '../../features/history/historySlice';
+import { setView } from '../../features/session/sessionSlice';
+import { useContinueSession } from '../../hooks/useContinueSession';
+import type { LangCode, TutorId } from '../../types';
 import Avatar from '../Avatar';
 import Icon from '../Icon';
 import ui from '../ui.module.css';
@@ -42,22 +42,13 @@ const History: FC = () => {
     return `${d.toLocaleDateString(isHe ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'short' })} · ${time}`;
   };
 
-  // Continue with the same tutor and language the conversation was held in.
-  const handleContinue = (session: SavedSession): void => {
-    if (session.target !== profile.target) {
-      dispatch(
-        updateProfile({
-          target: session.target,
-          tutor: session.tutor,
-          accent: undefined,
-          levels: { ...profile.levels, [profile.target]: profile.level },
-          level: profile.levels?.[session.target] ?? session.level,
-        }),
-      );
-    } else if (session.tutor !== profile.tutor) {
-      dispatch(updateProfile({ tutor: session.tutor }));
-    }
-    dispatch(resumeSession(session));
+  const handleContinue = useContinueSession();
+  const [topicDraft, setTopicDraft] = useState<{ id: string; name: string } | null>(null);
+
+  const handleSaveTopic = (): void => {
+    if (!topicDraft?.name.trim()) return;
+    dispatch(setTopic({ id: topicDraft.id, topic: topicDraft.name }));
+    setTopicDraft(null);
   };
 
   const toggleSelecting = (): void => {
@@ -186,7 +177,7 @@ const History: FC = () => {
                 )}
                 <Avatar tutor={x.tutor} size={54} />
                 <span className={styles.meta}>
-                  <strong>{sc.title[isHe ? 'he' : 'en']} · {tutorInfo(x.tutor).name}</strong>
+                  <strong>{x.topic ? `📌 ${x.topic}` : sc.title[isHe ? 'he' : 'en']} · {tutorInfo(x.tutor).name}</strong>
                   <small>{dayLabel(x.updatedAt)} · {turns} {s.turns} · {langFilter === 'all' ? `${isHe ? langInfo(x.target).he : langInfo(x.target).name} ` : ''}{x.level}</small>
                 </span>
                 {x.summary ? (
@@ -205,6 +196,34 @@ const History: FC = () => {
                       </p>
                     ))}
                   </div>
+                  {topicDraft?.id === x.id ? (
+                    <div className={styles.topicForm}>
+                      <input
+                        className={styles.topicInput}
+                        value={topicDraft.name}
+                        maxLength={60}
+                        autoFocus
+                        placeholder={s.topicPlaceholder}
+                        onChange={(e) => setTopicDraft({ id: x.id, name: e.target.value })}
+                        onKeyDown={(e) => e.key === 'Enter' && handleSaveTopic()}
+                      />
+                      <button type="button" className={clsx(ui.btn, ui.pink)} onClick={handleSaveTopic} disabled={!topicDraft.name.trim()}>
+                        {s.save}
+                      </button>
+                    </div>
+                  ) : x.topic ? (
+                    <button type="button" className={clsx(ui.btn, ui.ghost)} onClick={() => dispatch(setTopic({ id: x.id, topic: null }))}>
+                      {s.unpinTopic}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className={clsx(ui.btn, ui.ghost)}
+                      onClick={() => setTopicDraft({ id: x.id, name: x.summary?.headline?.slice(0, 40) ?? sc.title[isHe ? 'he' : 'en'] })}
+                    >
+                      {s.pinTopic}
+                    </button>
+                  )}
                   <div className={styles.actions}>
                     <button type="button" className={clsx(ui.btn, ui.pink)} onClick={() => handleContinue(x)}>
                       <Icon name="phone" size={18} /> {s.continueCall}

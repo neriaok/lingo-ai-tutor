@@ -6,6 +6,8 @@ import { useStrings } from '../../hooks/useStrings';
 import { dayKey } from '../../features/progress/progressSlice';
 import { resumeSession, setView, startSession } from '../../features/session/sessionSlice';
 import TutorPortrait from '../TutorPortrait';
+import Avatar from '../Avatar';
+import { useContinueSession } from '../../hooks/useContinueSession';
 import Icon from '../Icon';
 import ui from '../ui.module.css';
 import styles from './Home.module.css';
@@ -16,6 +18,8 @@ const Home: FC = () => {
   const profile = useAppSelector((st) => st.profile.data);
   const { xp, streak, cards, minutesByDay } = useAppSelector((st) => st.progress);
   const sessions = useAppSelector((st) => st.history.sessions);
+  const topics = sessions.filter((x) => x.topic);
+  const continueSession = useContinueSession();
   // Offer to pick up a call with the current tutor that was cut off in the last 24 hours.
   const unfinished = sessions.find(
     (x) => !x.summary && !x.ended && x.target === profile.target && x.tutor === profile.tutor && Date.now() - x.updatedAt < 86_400_000 && x.messages.some((m) => m.role === 'user'),
@@ -75,6 +79,24 @@ const Home: FC = () => {
             <small dir="auto">{unfinished.messages[unfinished.messages.length - 1]?.text.slice(0, 70)}…</small>
           </span>
         </button>
+      )}
+
+      {topics.length > 0 && (
+        <section className={styles.topics}>
+          <h2 className={styles.sectionTitle}>{s.myTopics}</h2>
+          {topics.map((x) => (
+            <button key={x.id} type="button" className={clsx(ui.card, styles.topic)} onClick={() => continueSession(x)}>
+              <Avatar tutor={x.tutor} size={44} />
+              <span className={styles.reviewText}>
+                <strong dir="auto">📌 {x.topic}</strong>
+                <small>
+                  {tutorInfo(x.tutor).name} · {isHe ? langInfo(x.target).he : langInfo(x.target).name}
+                </small>
+              </span>
+              <Icon name="phone" size={20} />
+            </button>
+          ))}
+        </section>
       )}
 
       <button type="button" className={clsx(ui.card, styles.review)} onClick={() => dispatch(setView('vocab'))}>

@@ -80,3 +80,7 @@
 .resume small { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .homeVideo { width: 150px; margin-bottom: 18px; }
 @media (max-width: 420px) { .homeVideo { width: 170px; margin-bottom: 0; } }
+.topics { display: grid; gap: 8px; }
+.topics .sectionTitle { margin: 4px 0 0; }
+.topic { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 0; text-align: start; color: var(--ink); }
+.topic > svg { flex: none; color: var(--pink); }

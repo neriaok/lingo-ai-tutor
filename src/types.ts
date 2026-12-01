@@ -144,4 +144,6 @@ export interface SavedSession {
   summary: SessionSummary | null;
   /** The learner hung up (even if no summary came back), so it isn't offered for resuming. */
   ended?: boolean;
+  /** Saved as one of the learner's personal topics (their name for it), to come back to any time. */
+  topic?: string;
 }
