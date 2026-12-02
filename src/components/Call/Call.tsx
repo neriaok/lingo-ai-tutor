@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FC } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FC } from 'react';
 import clsx from 'clsx';
 import { SCENARIOS, langInfo, targetSpeech, tutorInfo } from '../../data/catalog';
 import { useAppDispatch, useAppSelector } from '../../hooks/useAppDispatch';
@@ -41,7 +41,10 @@ const Call: FC = () => {
   const dispatch = useAppDispatch();
   const s = useStrings();
   const say = useTutorVoice();
-  const profile = useAppSelector((st) => st.profile.data);
+  const baseProfile = useAppSelector((st) => st.profile.data);
+  const overrides = useAppSelector((st) => st.session.overrides);
+  // A continued conversation keeps the settings it was held with (name, gender, level…).
+  const profile = useMemo(() => (overrides ? { ...baseProfile, ...overrides } : baseProfile), [baseProfile, overrides]);
   const { messages, scenarioId, startedAt, id: sessionId } = useAppSelector((st) => st.session);
   const messagesRef = useRef(messages);
   messagesRef.current = messages;

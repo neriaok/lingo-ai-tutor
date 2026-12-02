@@ -148,4 +148,9 @@ export interface SavedSession {
   ended?: boolean;
   /** Saved as one of the learner's personal topics (their name for it), to come back to any time. */
   topic?: string;
+  /** Who the learner was in this conversation (name, gender, level…), restored when continuing it. */
+  settings?: SessionSettings;
 }
+
+/** Per-conversation learner settings, remembered with a saved conversation. */
+export type SessionSettings = Pick<Profile, 'name' | 'gender' | 'level' | 'accent' | 'correction'>;

@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { ChatMessage, SavedSession, SessionSummary, TutorId, View } from '../../types';
+import type { ChatMessage, SavedSession, SessionSettings, SessionSummary, TutorId, View } from '../../types';
 
 export interface SessionState {
   view: View;
@@ -14,6 +14,8 @@ export interface SessionState {
   resumed: boolean;
   /** The last call's summary, prepared in the background after hanging up. */
   pendingSummary: PendingSummary | null;
+  /** Settings of a continued conversation (name, gender, level…) that apply for this call only. */
+  overrides: SessionSettings | null;
 }
 
 export interface PendingSummary {
@@ -38,6 +40,7 @@ const initialState: SessionState = {
   summary: null,
   resumed: false,
   pendingSummary: null,
+  overrides: null,
 };
 
 const sessionSlice = createSlice({
@@ -55,6 +58,7 @@ const sessionSlice = createSlice({
       state.startedAt = Date.now();
       state.createdAt = state.startedAt;
       state.resumed = false;
+      state.overrides = null;
       state.view = 'call';
     },
     resumeSession: (state, action: PayloadAction<SavedSession>) => {
@@ -66,6 +70,7 @@ const sessionSlice = createSlice({
       state.startedAt = Date.now();
       state.createdAt = s.startedAt;
       state.resumed = true;
+      state.overrides = s.settings ?? null;
       state.view = 'call';
     },
     addMessage: (state, action: PayloadAction<ChatMessage>) => {

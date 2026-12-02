@@ -17,7 +17,7 @@ export const useContinueSession = (): ((session: SavedSession) => void) => {
             tutor: session.tutor,
             accent: undefined,
             levels: { ...profile.levels, [profile.target]: profile.level },
-            level: profile.levels?.[session.target] ?? session.level,
+            level: profile.levels?.[session.target] ?? session.settings?.level ?? session.level,
           }),
         );
       } else if (session.tutor !== profile.tutor) {

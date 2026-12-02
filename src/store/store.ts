@@ -29,13 +29,15 @@ listener.startListening({
   effect: (_action, api) => {
     const { session, profile } = api.getState() as RootState;
     if (!session.id || session.messages.length === 0) return;
+    const p = { ...profile.data, ...session.overrides };
     api.dispatch(
       upsertSession({
         id: session.id,
         scenarioId: session.scenarioId,
-        tutor: profile.data.tutor,
-        target: profile.data.target,
-        level: profile.data.level,
+        tutor: p.tutor,
+        target: p.target,
+        level: p.level,
+        settings: { name: p.name, gender: p.gender, level: p.level, accent: p.accent, correction: p.correction },
         startedAt: session.createdAt,
         updatedAt: Date.now(),
         messages: session.messages,
