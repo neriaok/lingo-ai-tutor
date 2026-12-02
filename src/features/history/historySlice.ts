@@ -1,6 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { load } from '../../services/storage';
-import type { SavedSession, SessionSummary } from '../../types';
+import type { SavedSession, SessionSettings, SessionSummary } from '../../types';
 
 export interface HistoryState {
   sessions: SavedSession[];
@@ -38,6 +38,12 @@ const historySlice = createSlice({
       const found = state.sessions.find((x) => x.id === action.payload.id);
       if (found) found.summary = action.payload.summary;
     },
+    setSessionSettings: (state, action: PayloadAction<{ id: string; settings: SessionSettings }>) => {
+      const found = state.sessions.find((x) => x.id === action.payload.id);
+      if (!found) return;
+      found.settings = action.payload.settings;
+      found.level = action.payload.settings.level;
+    },
     removeSession: (state, action: PayloadAction<string>) => {
       state.sessions = state.sessions.filter((s) => s.id !== action.payload);
     },
@@ -48,5 +54,5 @@ const historySlice = createSlice({
   },
 });
 
-export const { upsertSession, markSessionEnded, setTopic, setSessionSummary, removeSession, removeSessions } = historySlice.actions;
+export const { upsertSession, markSessionEnded, setTopic, setSessionSummary, setSessionSettings, removeSession, removeSessions } = historySlice.actions;
 export default historySlice.reducer;

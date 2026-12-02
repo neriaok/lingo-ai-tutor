@@ -3,9 +3,10 @@ import clsx from 'clsx';
 import { SCENARIOS, TUTORS, langInfo, tutorInfo } from '../../data/catalog';
 import { useAppDispatch, useAppSelector } from '../../hooks/useAppDispatch';
 import { useStrings } from '../../hooks/useStrings';
-import { removeSession, removeSessions, setTopic } from '../../features/history/historySlice';
+import { removeSession, removeSessions, setSessionSettings, setTopic } from '../../features/history/historySlice';
 import { setView } from '../../features/session/sessionSlice';
 import { useContinueSession } from '../../hooks/useContinueSession';
+import SessionSettingsForm from '../SessionSettingsForm';
 import type { LangCode, TutorId } from '../../types';
 import Avatar from '../Avatar';
 import Icon from '../Icon';
@@ -44,6 +45,7 @@ const History: FC = () => {
 
   const handleContinue = useContinueSession();
   const [topicDraft, setTopicDraft] = useState<{ id: string; name: string } | null>(null);
+  const [editingSettings, setEditingSettings] = useState<string | null>(null);
 
   const handleSaveTopic = (): void => {
     if (!topicDraft?.name.trim()) return;
@@ -222,6 +224,25 @@ const History: FC = () => {
                       onClick={() => setTopicDraft({ id: x.id, name: x.summary?.headline?.slice(0, 40) ?? sc.title[isHe ? 'he' : 'en'] })}
                     >
                       {s.pinTopic}
+                    </button>
+                  )}
+                  {editingSettings === x.id ? (
+                    <SessionSettingsForm
+                      initial={
+                        x.settings ?? { name: profile.name, gender: profile.gender, level: x.level, accent: profile.accent, correction: profile.correction }
+                      }
+                      target={x.target}
+                      isHe={isHe}
+                      onSave={(settings) => {
+                        dispatch(setSessionSettings({ id: x.id, settings }));
+                        setEditingSettings(null);
+                      }}
+                      onCancel={() => setEditingSettings(null)}
+                    />
+                  ) : (
+                    <button type="button" className={clsx(ui.btn, ui.ghost)} onClick={() => setEditingSettings(x.id)}>
+                      ⚙️ {s.editSessionSettings}
+                      {x.settings?.name ? ` · ${x.settings.name}` : ''}
                     </button>
                   )}
                   <div className={styles.actions}>
