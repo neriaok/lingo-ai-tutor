@@ -5,11 +5,15 @@ import { useAppSelector } from './useAppDispatch';
 /**
  * What the current tutor knows about the learner. Learning progress (words, mistakes) is shared by
  * all tutors, like a shared student file; personal things the learner told a tutor stay with that
- * tutor, so each one has its own relationship with the learner.
+ * tutor, so each one has its own relationship with the learner — and with the person by that name
+ * (a call under a different name is a different person and starts fresh).
  */
 export const useLearnerMemory = (): LearnerMemory => {
   const target = useAppSelector((s) => s.profile.data.target);
   const tutor = useAppSelector((s) => s.profile.data.tutor);
+  const baseName = useAppSelector((s) => s.profile.data.name);
+  const overrideName = useAppSelector((s) => s.session.overrides?.name);
+  const name = (overrideName ?? baseName).trim().toLowerCase();
   const { cards, mistakes } = useAppSelector((s) => s.progress);
   const sessions = useAppSelector((s) => s.history.sessions);
   return useMemo(() => {
@@ -24,9 +28,15 @@ export const useLearnerMemory = (): LearnerMemory => {
       .slice(0, 5)
       .map((m) => `"${m.original}" → "${m.corrected}"`);
     const recaps = sessions
-      .filter((x) => x.target === target && x.tutor === tutor && x.summary?.recap)
+      .filter(
+        (x) =>
+          x.target === target &&
+          x.tutor === tutor &&
+          !!x.summary?.recap &&
+          (x.settings?.name ?? '').trim().toLowerCase() === name,
+      )
       .slice(0, 3)
       .map((x) => x.summary?.recap ?? '');
     return { words, mistakes: errs, recaps };
-  }, [cards, mistakes, sessions, target, tutor]);
+  }, [cards, mistakes, sessions, target, tutor, name]);
 };
