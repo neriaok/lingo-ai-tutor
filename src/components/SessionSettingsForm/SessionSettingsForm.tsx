@@ -42,6 +42,17 @@ const SessionSettingsForm: FC<SessionSettingsFormProps> = ({ initial, target, is
         </div>
       </div>
 
+      <div className={styles.field}>
+        <span className={ui.label}>{s.ageLabel}</span>
+        <div className={styles.row}>
+          {(['adult', 'child', 'toddler'] as const).map((a) => (
+            <button key={a} type="button" className={clsx(ui.chip, (draft.ageGroup ?? 'adult') === a && ui.chipOn)} onClick={() => patch({ ageGroup: a })}>
+              {a === 'adult' ? s.ageAdult : a === 'child' ? s.ageChild : s.ageToddler}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <label className={styles.field}>
         <span className={ui.label}>{s.stepLevel}</span>
         <select

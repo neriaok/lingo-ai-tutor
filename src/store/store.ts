@@ -37,7 +37,7 @@ listener.startListening({
         tutor: p.tutor,
         target: p.target,
         level: p.level,
-        settings: { name: p.name, gender: p.gender, level: p.level, accent: p.accent, correction: p.correction },
+        settings: { name: p.name, gender: p.gender, ageGroup: p.ageGroup, level: p.level, accent: p.accent, correction: p.correction },
         startedAt: session.createdAt,
         updatedAt: Date.now(),
         messages: session.messages,

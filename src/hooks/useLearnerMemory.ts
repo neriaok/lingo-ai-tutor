@@ -14,6 +14,9 @@ export const useLearnerMemory = (): LearnerMemory => {
   const baseName = useAppSelector((s) => s.profile.data.name);
   const overrideName = useAppSelector((s) => s.session.overrides?.name);
   const name = (overrideName ?? baseName).trim().toLowerCase();
+  const baseAge = useAppSelector((s) => s.profile.data.ageGroup);
+  const overrideAge = useAppSelector((s) => s.session.overrides?.ageGroup);
+  const age = overrideAge ?? baseAge ?? 'adult';
   const { cards, mistakes } = useAppSelector((s) => s.progress);
   const sessions = useAppSelector((s) => s.history.sessions);
   return useMemo(() => {
@@ -33,10 +36,13 @@ export const useLearnerMemory = (): LearnerMemory => {
           x.target === target &&
           x.tutor === tutor &&
           !!x.summary?.recap &&
-          (x.settings?.name ?? '').trim().toLowerCase() === name,
+          // A personal topic is its own thread: what was said there stays there.
+          !x.topic &&
+          (x.settings?.name ?? '').trim().toLowerCase() === name &&
+          (x.settings?.ageGroup ?? 'adult') === age,
       )
       .slice(0, 3)
       .map((x) => x.summary?.recap ?? '');
     return { words, mistakes: errs, recaps };
-  }, [cards, mistakes, sessions, target, tutor, name]);
+  }, [cards, mistakes, sessions, target, tutor, name, age]);
 };

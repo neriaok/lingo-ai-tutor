@@ -539,7 +539,7 @@ const Call: FC = () => {
             ))}
           </div>
         )}
-        {profile.level !== 'A1' ? (
+        {profile.level !== 'A1' && profile.ageGroup !== 'toddler' ? (
           <ExplainToggle
             value={profile.explainMode}
             native={profile.native}
@@ -549,7 +549,7 @@ const Call: FC = () => {
             disabled={switchingMode}
           />
         ) : (
-          <span className={styles.beginnerTag}>{s.beginnerMode}</span>
+          <span className={styles.beginnerTag}>{profile.ageGroup === 'toddler' ? s.kidsMode : s.beginnerMode}</span>
         )}
       </div>
 

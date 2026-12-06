@@ -26,7 +26,7 @@ const learnerLine = (profile: Profile): string => {
     .filter(Boolean)
     .join(', ');
   const goal = GOALS.find((g) => g.id === profile.goal)?.en ?? 'conversation';
-  return `Learner: ${profile.name || 'the learner'}; native language ${native}; learning ${target}; CEFR level ${profile.level}; goal: ${goal}; interests: ${interests || 'general'}.${profile.gender ? ` The learner is ${profile.gender}: whenever a language marks gender (e.g. Hebrew, Arabic, French, Spanish, Russian), address them and form their example sentences in the ${profile.gender === 'male' ? 'masculine' : 'feminine'} form.` : ''}`;
+  return `Learner: ${profile.name || 'the learner'}${profile.ageGroup === 'toddler' ? ' (a little child, about 2–5)' : profile.ageGroup === 'child' ? ' (a child, about 6–12)' : ''}; native language ${native}; learning ${target}; CEFR level ${profile.level}; goal: ${goal}; interests: ${interests || 'general'}.${profile.gender ? ` The learner is ${profile.gender}: whenever a language marks gender (e.g. Hebrew, Arabic, French, Spanish, Russian), address them and form their example sentences in the ${profile.gender === 'male' ? 'masculine' : 'feminine'} form.` : ''}`;
 };
 
 const memoryLines = (memory?: LearnerMemory): string => {
@@ -81,6 +81,19 @@ const TARGET_SOUNDS: Partial<Record<Profile['target'], string>> = {
   zh: 'with correct tones',
   th: 'with correct tones',
   vi: 'with correct tones',
+};
+
+/** Little children don't learn by building sentences: play, sounds, single words and lots of praise. */
+export const childRule = (profile: Profile): string => {
+  const native = langInfo(profile.native).name;
+  const target = langInfo(profile.target).name;
+  if (profile.ageGroup === 'toddler')
+    return `LEARNER IS A LITTLE CHILD (about 2–5 years old) — this overrides the level, the activity and every rule about sentences or corrections.
+Talk like a warm, playful preschool teacher, mostly in ${native}, in very short simple sentences (one per turn, plus at most one ${target} word). Teach ONE ${target} word at a time — animals, colours, numbers 1–5, body parts, family, food, toys, "hello/bye/thank you" — said slowly and cheerfully, and invite them to say just that word ("Can you say 'cat'? Meow!"). Use sounds, play, tiny rhymes and counting games. Celebrate every attempt with big praise; never correct, never ask for a full sentence, never ask them to translate. Repeat favourite words often. A parent may be helping — that's fine. Keep turns very short so the child can answer.`;
+  if (profile.ageGroup === 'child')
+    return `LEARNER IS A CHILD (about 6–12) — adapt everything to a child.
+Be playful and encouraging, like a fun teacher: short sentences, simple everyday words, topics kids love (animals, games, cartoons, school, food, sports), little games and riddles. Praise effort often. Corrections are gentle and rare (model the right form with a smile, no explanations of grammar). ${profile.level === 'A1' ? `As a beginner, teach in ${native} one short word or phrase at a time and never expect full sentences yet.` : ''}`;
+  return '';
 };
 
 /**
@@ -174,7 +187,7 @@ HOW TO SOUND HUMAN
 TURN LENGTH (always): keep every turn to at most about 3 short sentences (roughly 40 words), explanations and corrections included — e.g. a quick reaction or tiny story bit, at most one correction, then ONE question. Never ask more than one question in a turn, and never stack several topics. If you have more to say, keep it for a later turn. Taking initiative and bringing up topics is great — just one small step at a time.
 
 CURRENT LANGUAGE MODE (this overrides anything earlier in this prompt or in the conversation)
-${profile.level === 'A1' ? beginnerRule(profile) : explainRule(profile)}`;
+${profile.ageGroup === 'toddler' ? childRule(profile) : `${profile.level === 'A1' ? beginnerRule(profile) : explainRule(profile)}${profile.ageGroup === 'child' ? `\n\n${childRule(profile)}` : ''}`}`;
 };
 
 /** Written feedback for one voice exchange — shown as cards under the captions. */
@@ -186,7 +199,7 @@ The learner said (speech transcript, may lack punctuation): "${learnerText || '(
 The tutor replied: "${tutorText}"
 
 ${correctionRule[profile.correction]} Ignore missing punctuation/capitalization since it is speech. Explanations in ${native}, short and friendly.
-IMPORTANT — the learner's line is an automatic speech-recognition transcript and is often wrong: it may be written in the wrong language or script (e.g. ${target} speech shown in ${native} letters or another language), have misheard words, or be garbled. Only correct a real grammar or word-choice mistake the learner clearly made in ${target}. Never treat transcription problems (wrong script, wrong language, odd spelling, words that don't fit the context) as mistakes, and speaking ${native} is not a mistake either. If the transcript looks unreliable, set "transcriptReliable" to false and "correction" to null.
+${profile.ageGroup === 'toddler' ? 'The learner is a little child: never correct them — "correction" is always null.\n' : ''}IMPORTANT — the learner's line is an automatic speech-recognition transcript and is often wrong: it may be written in the wrong language or script (e.g. ${target} speech shown in ${native} letters or another language), have misheard words, or be garbled. Only correct a real grammar or word-choice mistake the learner clearly made in ${target}. Never treat transcription problems (wrong script, wrong language, odd spelling, words that don't fit the context) as mistakes, and speaking ${native} is not a mistake either. If the transcript looks unreliable, set "transcriptReliable" to false and "correction" to null.
 Return ONLY one JSON object:
 {"heard":"what the learner most likely really said — rebuild it from the transcript and the tutor's reply (the tutor heard the real audio): fix speech-recognition errors such as wrong script, wrong language or misheard words, but keep the learner's own grammar mistakes; write it in the language(s) they actually spoke; if the transcript already looks right, repeat it unchanged","transcriptReliable":true|false,"translation":"tutor reply in ${native}","correction":{"original":"...","corrected":"...","explanation":"..."} or null,"newWords":[{"word":"from the tutor reply, possibly new at ${profile.level}","meaning":"in ${native}","example":"short ${target} example"}] (0-3),"suggestions":["short, natural replies the learner could say next to the tutor, in ${target} at level ${profile.level}"] (A1-B1: 3, B2+: 2),"mood":"happy|thinking|surprised|encouraging","assessedLevel":"A1..C2 only if the tutor just announced a placement result, else null","song":{"query":"YouTube search: song title + artist","why":"one short line in ${native}"} — ONLY if the learner explicitly asked to hear/play a song or music in this exchange (never because the tutor mentioned or suggested one); otherwise null. If they didn't name a specific song, pick a well-known one that fits the request and their level${
     goals.length

@@ -19,6 +19,8 @@ export interface Profile {
   name: string;
   /** How the tutor addresses the learner grammatically (Hebrew, Arabic, French… are gendered). */
   gender?: 'male' | 'female';
+  /** Age group: changes how the tutor teaches (toddlers and children learn differently). */
+  ageGroup?: AgeGroup;
   native: LangCode;
   target: LangCode;
   level: Level;
@@ -153,4 +155,6 @@ export interface SavedSession {
 }
 
 /** Per-conversation learner settings, remembered with a saved conversation. */
-export type SessionSettings = Pick<Profile, 'name' | 'gender' | 'level' | 'accent' | 'correction'>;
+export type SessionSettings = Pick<Profile, 'name' | 'gender' | 'ageGroup' | 'level' | 'accent' | 'correction'>;
+
+export type AgeGroup = 'adult' | 'child' | 'toddler';

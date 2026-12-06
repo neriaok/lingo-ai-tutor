@@ -229,7 +229,7 @@ const History: FC = () => {
                   {editingSettings === x.id ? (
                     <SessionSettingsForm
                       initial={
-                        x.settings ?? { name: profile.name, gender: profile.gender, level: x.level, accent: profile.accent, correction: profile.correction }
+                        x.settings ?? { name: profile.name, gender: profile.gender, ageGroup: profile.ageGroup, level: x.level, accent: profile.accent, correction: profile.correction }
                       }
                       target={x.target}
                       isHe={isHe}
