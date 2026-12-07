@@ -37,6 +37,12 @@ const SILENCE_MS: Record<ThinkTime, number> = { short: 700, normal: 1100, long: 
 const LEVEL_EXTRA_MS: Partial<Record<Level, number>> = { A1: 600, A2: 300 };
 const silenceFor = (p: Profile): number => SILENCE_MS[p.thinkTime] + (LEVEL_EXTRA_MS[p.level] ?? 0);
 
+/** Morning / afternoon / evening on the learner's clock, for a natural greeting. */
+const partOfDay = (): string => {
+  const h = new Date().getHours();
+  return h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 21 ? 'evening' : 'night';
+};
+
 const Call: FC = () => {
   const dispatch = useAppDispatch();
   const s = useStrings();
@@ -145,7 +151,7 @@ const Call: FC = () => {
         refreshInstruction: () => buildLiveInstruction(profileRef.current, scenario, memoryRef.current, messagesRef.current),
         opener: openerOverride ?? (messagesRef.current.length
           ? '(The learner is back after a short break. Welcome them back in one short sentence and continue the conversation right where it stopped.)'
-          : `(${p.name || 'The learner'} just joined the call. Greet them warmly by name; if you remember something from recent calls, ask about it in one short question; then open the activity.)`),
+          : `(${p.name || 'The learner'} just joined the call. It is ${partOfDay()} for them. Your first turn is ONLY a warm, simple greeting for the time of day with their name, that you're happy to talk to them, and "how are you?" — like "Good morning ${p.name || ''}! So nice to see you. How are you today?" (in the language mode you use with this learner). Nothing else in this turn: no stories, no teaching, no questions about earlier calls. Wait for their answer, then continue.)`),
       },
       {
         onState: (st, detail) => {
@@ -425,7 +431,10 @@ const Call: FC = () => {
   useWakeLock(live);
 
   // Android app: a foreground service keeps the mic alive while you use other apps.
-  const backgroundActive = live && mode === 'voice' && profile.backgroundCall && isAndroidApp();
+  // Started as soon as the call starts connecting: starting it later (when the tutor begins to speak)
+  // re-routes the phone's audio and swallowed the greeting's first words.
+  const callActive = live || callState === 'connecting' || callState === 'reconnecting';
+  const backgroundActive = callActive && mode === 'voice' && profile.backgroundCall && isAndroidApp();
   const actionsRef = useRef({ handleMute, handleEnd });
   actionsRef.current = { handleMute, handleEnd };
   useEffect(() => {
