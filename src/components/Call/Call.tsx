@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FC } from 'react';
 import clsx from 'clsx';
 import { SCENARIOS, langInfo, targetSpeech, tutorInfo } from '../../data/catalog';
+import { lastPictureWord } from '../../data/pictureWords';
 import { useAppDispatch, useAppSelector } from '../../hooks/useAppDispatch';
 import { useStrings } from '../../hooks/useStrings';
 import { useLearnerMemory } from '../../hooks/useLearnerMemory';
@@ -404,6 +405,20 @@ const Call: FC = () => {
     window.setTimeout(() => dispatch(setView('home')), 1100);
   };
 
+  // Picture cards: beginners and children see an emoji for everyday words as the tutor says them.
+  const showPictures = profile.target === 'en' && (profile.level === 'A1' || (profile.ageGroup ?? 'adult') !== 'adult');
+  const [picture, setPicture] = useState<{ word: string; emoji: string } | null>(null);
+  useEffect(() => {
+    if (!showPictures || !tutorCaption) return;
+    const found = lastPictureWord(tutorCaption);
+    if (found && found.word !== picture?.word) setPicture(found);
+  }, [tutorCaption, showPictures, picture?.word]);
+  useEffect(() => {
+    if (!picture) return undefined;
+    const t = window.setTimeout(() => setPicture(null), 7000);
+    return () => window.clearTimeout(t);
+  }, [picture]);
+
   const live = callState === 'listening' || callState === 'speaking' || callState === 'thinking';
   // The model finishes generating before its audio finishes playing, so trust the speaker.
   const shownState: CallState = live
@@ -583,6 +598,12 @@ const Call: FC = () => {
         >
           <TutorPortrait tutor={profile.tutor} mood={mood} size={220} live />
         </div>
+        {picture && (
+          <div key={picture.word} className={styles.picture} aria-live="polite">
+            <span className={styles.pictureEmoji} aria-hidden="true">{picture.emoji}</span>
+            <span className={styles.pictureWord} dir="ltr">{picture.word}</span>
+          </div>
+        )}
       </div>
 
       <div className={styles.captions}>
