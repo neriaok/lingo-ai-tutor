@@ -18,6 +18,7 @@ import { LiveTutor, type CallState } from '../../services/gemini/liveTutor';
 import { buildLiveInstruction } from '../../services/tutorPrompt';
 import { isAndroidApp, onBackgroundCallAction, pingBackgroundCall, startBackgroundCall, stopBackgroundCall } from '../../services/nativeCall';
 import { stopSpeaking } from '../../services/speech';
+import { playTalkEnd, playTalkStart } from '../../services/audio/uiSounds';
 import type { ChatMessage, ExplainMode, Level, NewWord, Profile, ThinkTime, TurnMode } from '../../types';
 import ApiKeyForm from '../ApiKeyForm';
 import Avatar from '../Avatar';
@@ -339,6 +340,7 @@ const Call: FC = () => {
       pressRef.current = { at: Date.now(), started: false };
       return;
     }
+    playTalkStart();
     t.beginTurn();
     setTapTalking(true);
     pressRef.current = { at: Date.now(), started: true };
@@ -352,6 +354,7 @@ const Call: FC = () => {
     // A long press that started the turn ends it on release; a short tap toggles.
     if (press.started && !held) return;
     t.endTurn();
+    playTalkEnd();
     setTapTalking(false);
   };
 
