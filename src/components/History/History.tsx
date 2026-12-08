@@ -1,6 +1,6 @@
 import { useState, type FC } from 'react';
 import clsx from 'clsx';
-import { SCENARIOS, TUTORS, langInfo, tutorInfo } from '../../data/catalog';
+import { findScenario, TUTORS, langInfo, tutorInfo } from '../../data/catalog';
 import { useAppDispatch, useAppSelector } from '../../hooks/useAppDispatch';
 import { useStrings } from '../../hooks/useStrings';
 import { removeSession, removeSessions, setSessionSettings, setTopic } from '../../features/history/historySlice';
@@ -159,7 +159,7 @@ const History: FC = () => {
 
       <ul className={styles.list}>
         {sessions.map((x) => {
-          const sc = SCENARIOS.find((v) => v.id === x.scenarioId) ?? SCENARIOS[0];
+          const sc = findScenario(x.scenarioId);
           const turns = x.messages.filter((m) => m.role === 'user').length;
           const open = openId === x.id;
           const tRtl = langInfo(x.target).rtl;

@@ -19,6 +19,7 @@ export const useLearnerMemory = (): LearnerMemory => {
   const age = overrideAge ?? baseAge ?? 'adult';
   const { cards, mistakes } = useAppSelector((s) => s.progress);
   const sessions = useAppSelector((s) => s.history.sessions);
+  const scenarioId = useAppSelector((s) => s.session.scenarioId);
   return useMemo(() => {
     const now = Date.now();
     const words = cards
@@ -26,6 +27,11 @@ export const useLearnerMemory = (): LearnerMemory => {
       .sort((a, b) => Number(b.due <= now) - Number(a.due <= now) || a.box - b.box)
       .slice(0, 10)
       .map((c) => c.word);
+    const drill = cards
+      .filter((c) => c.lang === target)
+      .sort((a, b) => Number(b.due <= now) - Number(a.due <= now) || a.box - b.box)
+      .slice(0, 8)
+      .map((c) => `${c.word} = ${c.meaning}`);
     const errs = mistakes
       .filter((m) => m.lang === target && !m.fixed)
       .slice(0, 5)
@@ -43,6 +49,6 @@ export const useLearnerMemory = (): LearnerMemory => {
       )
       .slice(0, 3)
       .map((x) => x.summary?.recap ?? '');
-    return { words, mistakes: errs, recaps };
-  }, [cards, mistakes, sessions, target, tutor, name, age]);
+    return { words, mistakes: errs, recaps, drill: scenarioId === 'drill' ? drill : undefined };
+  }, [cards, mistakes, sessions, target, tutor, name, age, scenarioId]);
 };

@@ -108,10 +108,10 @@ export const aiApi = createApi({
         }
       },
     }),
-    summarize: builder.mutation<SessionSummary, { profile: Profile; history: ChatMessage[] }>({
-      queryFn: async ({ profile, history }) => {
+    summarize: builder.mutation<SessionSummary, { profile: Profile; history: ChatMessage[]; lesson?: string }>({
+      queryFn: async ({ profile, history, lesson }) => {
         try {
-          const prompt = buildSummaryPrompt(profile, history);
+          const prompt = buildSummaryPrompt(profile, history, lesson);
           let o: Record<string, unknown>;
           try {
             // The fast model keeps the end of a call snappy; fall back to the main one.
@@ -129,6 +129,7 @@ export const aiApi = createApi({
               mistakes: arr(o.mistakes).map(toCorrection).filter((c): c is Correction => !!c).slice(0, 4),
               tip: str(o.tip),
               recap: str(o.recap) || undefined,
+              lessonPassed: lesson ? o.lessonPassed === true : undefined,
               xp: userTurns * 10 + Math.round(score / 5),
             },
           };

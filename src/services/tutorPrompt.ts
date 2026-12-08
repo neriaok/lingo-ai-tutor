@@ -32,6 +32,7 @@ const learnerLine = (profile: Profile): string => {
 const memoryLines = (memory?: LearnerMemory, proactive = true): string => {
   if (!memory) return '';
   const parts: string[] = [];
+  if (memory.drill?.length) parts.push(`WORDS TO QUIZ (word = meaning): ${memory.drill.join('; ')}.`);
   if (memory.words.length) parts.push(`Words the learner is currently learning (reuse them naturally and invite the learner to use them): ${memory.words.join(', ')}.`);
   if (memory.recaps.length) parts.push(`What you remember from YOUR OWN recent calls with the learner (only these — you don't know what they told other tutors; ${proactive ? 'in a new call, ask about one of these early on, like a friend who remembers — e.g. how something went; later mention them when relevant' : 'use them only for context — do not bring them up yourself unless the learner mentions them'}): ${memory.recaps.join(' ')}`);
   if (memory.mistakes.length) parts.push(`Mistakes from the learner's past lessons — shared in the tutors' notes (create natural chances to practise the correct form): ${memory.mistakes.join(' | ')}.`);
@@ -260,7 +261,7 @@ Answer with ONLY one JSON object, no prose, no code fences:
 ("song": {"query":"song title + artist","why":"short line in ${native}"} only if the learner explicitly asked to hear a song — you can't play music, the app shows a YouTube button. Don't suggest songs on your own.)`;
 };
 
-export const buildSummaryPrompt = (profile: Profile, history: ChatMessage[]): string => {
+export const buildSummaryPrompt = (profile: Profile, history: ChatMessage[], lesson?: string): string => {
   const native = langInfo(profile.native).name;
   const target = langInfo(profile.target).name;
   // The last ~60 turns are plenty for a review and keep long calls fast to summarise.
@@ -273,7 +274,7 @@ Transcript:
 ${transcript}
 
 Return ONLY one JSON object (all explanation text in ${native}):
-{"score":0-100 (fluency+accuracy for their level),"headline":"one encouraging sentence","strengths":["2-3 short points"],"mistakes":[{"original":"learner's words","corrected":"correct ${target}","explanation":"why"}] (max 4, most useful first),"tip":"one concrete tip for next time","recap":"1-2 sentences IN ENGLISH, third person, of personal things the learner shared (facts, plans, opinions, topics) that a tutor should remember next time"}`;
+{"score":0-100 (fluency+accuracy for their level),"headline":"one encouraging sentence","strengths":["2-3 short points"],"mistakes":[{"original":"learner's words","corrected":"correct ${target}","explanation":"why"}] (max 4, most useful first),"tip":"one concrete tip for next time","recap":"1-2 sentences IN ENGLISH, third person, of personal things the learner shared (facts, plans, opinions, topics) that a tutor should remember next time"${lesson ? `,"lessonPassed":true|false (this was a beginner lesson on: ${lesson} — true if the learner practised its key words and got most of the final quiz right)` : ''}}`;
 };
 
 /** "Suggest me a song" button: one song that fits the current conversation and level. */

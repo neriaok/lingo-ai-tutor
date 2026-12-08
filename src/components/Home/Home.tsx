@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import clsx from 'clsx';
-import { SCENARIOS, langInfo, levelIndex, tutorInfo } from '../../data/catalog';
+import { PATH_UNITS, SCENARIOS, langInfo, levelIndex, tutorInfo } from '../../data/catalog';
+import { learnerId } from '../../features/profile/profileSlice';
 import { useAppDispatch, useAppSelector } from '../../hooks/useAppDispatch';
 import { useStrings } from '../../hooks/useStrings';
 import { dayKey } from '../../features/progress/progressSlice';
@@ -21,6 +22,9 @@ const Home: FC = () => {
   const sessions = useAppSelector((st) => st.history.sessions);
   const topics = sessions.filter((x) => x.topic);
   const pending = useAppSelector((st) => st.session.pendingSummary);
+  const pathUnits = useAppSelector((st) => st.progress.pathUnit);
+  const unit = pathUnits?.[learnerId(profile)] ?? 0;
+  const showPath = profile.level === 'A1' || profile.level === 'A2' || (profile.ageGroup ?? 'adult') !== 'adult';
   const continueSession = useContinueSession();
   // Offer to pick up a call with the current tutor that was cut off in the last 24 hours.
   const unfinished = sessions.find(
@@ -51,6 +55,43 @@ const Home: FC = () => {
       </header>
 
       <LearnerSwitcher />
+
+      {showPath && (
+        <section className={clsx(ui.card, styles.path)}>
+          <div className={styles.pathHead}>
+            <strong>🗺️ {s.myPath}</strong>
+            <small>
+              {Math.min(unit, PATH_UNITS.length)}/{PATH_UNITS.length}
+            </small>
+          </div>
+          <div className={styles.pathBar} aria-hidden="true">
+            {PATH_UNITS.map((u, i) => (
+              <span key={u.en} className={clsx(styles.pathDot, i < unit && styles.pathDone, i === unit && styles.pathNow)} />
+            ))}
+          </div>
+          {unit < PATH_UNITS.length ? (
+            <button type="button" className={clsx(ui.btn, ui.pink)} onClick={() => dispatch(startSession(`path:${unit}`))}>
+              {s.unitLabel(unit + 1)}: {isHe ? PATH_UNITS[unit].he : PATH_UNITS[unit].en}
+            </button>
+          ) : (
+            <p className={styles.pathDoneText}>{s.pathComplete}</p>
+          )}
+          <select
+            className={styles.pathPick}
+            value=""
+            aria-label={s.pickUnit}
+            onChange={(e) => e.target.value && dispatch(startSession(`path:${e.target.value}`))}
+          >
+            <option value="">{s.pickUnit}</option>
+            {PATH_UNITS.map((u, i) => (
+              <option key={u.en} value={i}>
+                {i < unit ? '✓ ' : ''}
+                {s.unitLabel(i + 1)}: {isHe ? u.he : u.en}
+              </option>
+            ))}
+          </select>
+        </section>
+      )}
 
       <section className={styles.hero}>
         <div className={styles.portrait}>
@@ -148,7 +189,7 @@ const Home: FC = () => {
 
       <h2 className={styles.sectionTitle}>{s.pickScenario}</h2>
       <div className={styles.grid}>
-        {SCENARIOS.slice(1).filter((sc) => sc.id !== 'words' || myCards.length >= 3).map((sc) => {
+        {SCENARIOS.slice(1).filter((sc) => (sc.id !== 'words' && sc.id !== 'drill') || myCards.length >= 3).map((sc) => {
           const locked = !!sc.minLevel && levelIndex(profile.level) < levelIndex(sc.minLevel);
           return (
             <button

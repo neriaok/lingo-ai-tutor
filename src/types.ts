@@ -112,6 +112,8 @@ export interface SessionSummary {
   xp: number;
   /** Short English note of what the learner shared, so the tutor can remember it next time. */
   recap?: string;
+  /** Beginner-path lessons: did the learner get through this unit? */
+  lessonPassed?: boolean;
 }
 
 export interface VocabCard {
@@ -135,6 +137,8 @@ export interface MistakeEntry extends Correction {
 
 /** What the tutor should remember from earlier lessons. */
 export interface LearnerMemory {
+  /** Saved words due for review, as "word = meaning" (for the word quiz). */
+  drill?: string[];
   words: string[];
   mistakes: string[];
   recaps: string[];

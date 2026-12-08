@@ -245,6 +245,38 @@ export const SCENARIOS: Scenario[] = [
   { id: 'story', icon: 'book', title: { he: 'סיפור משותף', en: 'Story together' }, brief: 'Co-write a short story: you write 1–2 sentences, then ask the learner to continue. Base it on their interests.' },
   { id: 'twenty', icon: 'target', title: { he: '20 שאלות', en: '20 questions' }, brief: 'Game: 20 questions. You secretly think of an everyday thing or animal that fits the learner\'s level and interests; they ask yes/no questions to guess it. Answer briefly, count their questions, give a small hint after 10, celebrate when they guess. Then swap: they think of something and you ask the questions. Gently fix question grammar ("Is it…?", "Can it…?").' },
   { id: 'wordchain', icon: 'spark', title: { he: 'שרשרת מילים', en: 'Word chain' }, brief: 'Game: word chain. Say a word; the learner says a word that starts with the last letter of yours, then you continue from theirs. Keep words at their level. After every few words, use one of the words in a quick fun sentence and ask them to make one too. Keep it fast and playful.' },
+  { id: 'drill', icon: 'target', title: { he: 'חידון מילים קולי', en: 'Quick word quiz' }, brief: 'QUICK WORD QUIZ (about 2 minutes): quiz the learner on the words listed under WORDS TO QUIZ, one at a time, in a quick, upbeat rhythm. Say the meaning in their native language and ask how to say it in the target language. Right: one-word praise and go on. Wrong or stuck: say the answer clearly, ask them to repeat it once, go on. After all the words (or about 8), tell them their score (e.g. 6 out of 8) and which word to practise.' },
   { id: 'words', icon: 'cards', title: { he: 'תרגול המילים שלי', en: 'Practise my words' }, brief: 'WORD PRACTICE: steer a light, natural conversation so the learner has to USE each of the words listed under MEMORY, one or two at a time. When they use one correctly, praise briefly and move on.' },
   { id: 'placement', icon: 'target', title: { he: 'מבחן רמה', en: 'Level check' }, brief: 'PLACEMENT TEST: ask 6 progressively harder questions (A1→C1), one at a time, in the target language. After the 6th answer, tell the learner their estimated CEFR level (say it clearly, e.g. "I think you are B1").' },
 ];
+
+/** The beginner path: short units that build on each other. The tutor generates the content. */
+export const PATH_UNITS: { he: string; en: string; topic: string }[] = [
+  { he: 'שלום והיכרות', en: 'Hello & introductions', topic: 'greetings, "my name is…", "how are you?", "nice to meet you", yes/no, please/thank you' },
+  { he: 'מספרים 1–10', en: 'Numbers 1–10', topic: 'numbers one to ten and "how many?"' },
+  { he: 'צבעים', en: 'Colours', topic: 'basic colours and "what colour is it?"' },
+  { he: 'משפחה', en: 'Family', topic: 'mother, father, brother, sister, baby, "this is my…"' },
+  { he: 'אוכל ושתייה', en: 'Food & drinks', topic: 'everyday food and drinks, "I like / I don\'t like", "I want…"' },
+  { he: 'ימים וזמן', en: 'Days & time', topic: 'days of the week, today/tomorrow, morning/evening, "what time is it?"' },
+  { he: 'גוף ורגשות', en: 'Body & feelings', topic: 'body parts and feelings: happy, sad, tired, hungry, "I feel…"' },
+  { he: 'הבית', en: 'At home', topic: 'rooms and everyday objects at home, "where is…?"' },
+  { he: 'קניות', en: 'Shopping', topic: '"how much is it?", "I want to buy…", sizes, money, paying' },
+  { he: 'כיוונים ומקומות', en: 'Places & directions', topic: 'places in town, left/right/straight, "where is the…?"' },
+];
+
+/** Scenario for an id, including the generated beginner-path lessons ("path:3"). */
+export const findScenario = (id: string): Scenario => {
+  const m = /^path:(\d+)$/.exec(id);
+  if (m) {
+    const i = Math.min(PATH_UNITS.length - 1, Math.max(0, Number(m[1])));
+    const u = PATH_UNITS[i];
+    const prev = i > 0 ? PATH_UNITS[i - 1] : null;
+    return {
+      id,
+      icon: 'target',
+      title: { he: `יחידה ${i + 1}: ${u.he}`, en: `Unit ${i + 1}: ${u.en}` },
+      brief: `BEGINNER PATH — lesson ${i + 1} of ${PATH_UNITS.length}: ${u.topic}. ${prev ? `Start with a quick review of 2–3 words from the previous unit (${prev.topic}). ` : ''}Then teach about 5 key words/phrases of this unit, one at a time, following the teaching mode, with a tiny review after every 2 new ones. Finish with a short quiz on this unit; if they got most of it, tell them warmly that they completed unit ${i + 1}.`,
+    };
+  }
+  return SCENARIOS.find((sc) => sc.id === id) ?? SCENARIOS[0];
+};

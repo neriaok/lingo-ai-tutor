@@ -9,6 +9,8 @@ export interface ProgressState {
   minutesByDay: Record<string, number>;
   cards: VocabCard[];
   mistakes: MistakeEntry[];
+  /** Beginner-path unit reached, per learner (name|language). */
+  pathUnit?: Record<string, number>;
 }
 
 const DAY = 86_400_000;
@@ -41,6 +43,9 @@ const progressSlice = createSlice({
   name: 'progress',
   initialState,
   reducers: {
+    setPathUnit: (state, action: PayloadAction<{ learner: string; unit: number }>) => {
+      state.pathUnit = { ...state.pathUnit, [action.payload.learner]: Math.max(0, action.payload.unit) };
+    },
     addXp: (state, action: PayloadAction<number>) => {
       state.xp += action.payload;
       touchStreak(state);
@@ -96,5 +101,5 @@ const progressSlice = createSlice({
   },
 });
 
-export const { addXp, addMinutes, saveWord, gradeCard, addMistake, toggleMistakeFixed, removeCard } = progressSlice.actions;
+export const { setPathUnit, addXp, addMinutes, saveWord, gradeCard, addMistake, toggleMistakeFixed, removeCard } = progressSlice.actions;
 export default progressSlice.reducer;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FC } from 'react';
 import clsx from 'clsx';
-import { SCENARIOS, langInfo, targetSpeech, tutorInfo } from '../../data/catalog';
+import { PATH_UNITS, findScenario, langInfo, targetSpeech, tutorInfo } from '../../data/catalog';
 import { lastPictureWord } from '../../data/pictureWords';
 import { useAppDispatch, useAppSelector } from '../../hooks/useAppDispatch';
 import { useStrings } from '../../hooks/useStrings';
@@ -10,8 +10,9 @@ import { useSpeaking } from '../../hooks/useSpeaking';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useTutorVoice } from '../../hooks/useTutorVoice';
 import { useFeedbackMutation, useSummarizeMutation, useTutorTurnMutation, type AiError } from '../../features/ai/aiApi';
-import { updateProfile } from '../../features/profile/profileSlice';
+import { learnerId, updateProfile } from '../../features/profile/profileSlice';
 import { markSessionEnded, setSessionSummary } from '../../features/history/historySlice';
+import { setPathUnit } from '../../features/progress/progressSlice';
 import { addMinutes, addMistake, addXp, saveWord } from '../../features/progress/progressSlice';
 import { addMessage, setView, summaryArrived, summaryPending, updateMessage } from '../../features/session/sessionSlice';
 import { LiveTutor, type CallState } from '../../services/gemini/liveTutor';
@@ -85,7 +86,7 @@ const Call: FC = () => {
   const memoryRef = useRef(memory);
   memoryRef.current = memory;
 
-  const scenario = SCENARIOS.find((sc) => sc.id === scenarioId) ?? SCENARIOS[0];
+  const scenario = findScenario(scenarioId);
   const goals = scenario.goals ?? [];
   const [goalsDone, setGoalsDone] = useState<Set<number>>(new Set());
   const goalsDoneRef = useRef(goalsDone);
@@ -417,10 +418,14 @@ const Call: FC = () => {
     dispatch(summaryPending({ sessionId, scenarioId, tutor: profile.tutor, minutes: Math.max(1, Math.round(seconds / 60)), newWords }));
     const history = messages;
     const who = profile;
-    void summarize({ profile: who, history })
+    const unit = /^path:(\d+)$/.exec(scenarioId);
+    const learner = learnerId(who);
+    void summarize({ profile: who, history, lesson: unit ? PATH_UNITS[Number(unit[1])]?.topic : undefined })
       .then((res) => {
         if ('data' in res && res.data) {
           dispatch(addXp(res.data.xp));
+          // Beginner path: a passed lesson unlocks the next unit.
+          if (unit && res.data.lessonPassed) dispatch(setPathUnit({ learner, unit: Number(unit[1]) + 1 }));
           dispatch(setSessionSummary({ id: sessionId, summary: res.data }));
           dispatch(summaryArrived({ sessionId, summary: res.data }));
         } else {
