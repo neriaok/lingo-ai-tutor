@@ -19,6 +19,10 @@ export interface Profile {
   name: string;
   /** How the tutor addresses the learner grammatically (Hebrew, Arabic, French… are gendered). */
   gender?: 'male' | 'female';
+  /** Tutor brings up its own stories and new topics (off = follows the learner's lead). */
+  tutorInitiative?: boolean;
+  /** Tutor mentions now and then that you can ask for a song about the topic. */
+  songHints?: boolean;
   /** Age group: changes how the tutor teaches (toddlers and children learn differently). */
   ageGroup?: AgeGroup;
   native: LangCode;

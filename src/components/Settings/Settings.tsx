@@ -291,6 +291,16 @@ const Settings: FC = () => {
       </label>
 
       <label className={styles.toggle}>
+        <input type="checkbox" checked={draft.tutorInitiative === true} onChange={(e) => patch({ tutorInitiative: e.target.checked })} />
+        <span>{s.tutorInitiative}</span>
+      </label>
+
+      <label className={styles.toggle}>
+        <input type="checkbox" checked={draft.songHints === true} onChange={(e) => patch({ songHints: e.target.checked })} />
+        <span>{s.songHints}</span>
+      </label>
+
+      <label className={styles.toggle}>
         <input type="checkbox" checked={draft.autoSpeak} onChange={(e) => patch({ autoSpeak: e.target.checked })} />
         <span>{s.autoSpeak}</span>
       </label>

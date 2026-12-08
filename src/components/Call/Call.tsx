@@ -650,7 +650,7 @@ const Call: FC = () => {
         {!caption && !userCaption && live && (
           <>
             <p className={styles.hint}>{profile.turnMode === 'tap' ? s.tapModeHint : s.tapToTalk}</p>
-            <p className={styles.hint}>{s.songTip}</p>
+            {profile.songHints && <p className={styles.hint}>{s.songTip}</p>}
           </>
         )}
         {song && (
