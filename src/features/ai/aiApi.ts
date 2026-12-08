@@ -1,8 +1,8 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import { generateJson } from '../../services/gemini/text';
 import { FEEDBACK_MODEL } from '../../services/gemini/models';
-import { buildFeedbackPrompt, buildSongPrompt, buildSummaryPrompt, buildTutorPrompt } from '../../services/tutorPrompt';
-import type { ChatMessage, Correction, LearnerMemory, Level, Mood, Profile, Scenario, SessionSummary, TutorTurn } from '../../types';
+import { buildFeedbackPrompt, buildSongPrompt, buildSummaryPrompt, buildTutorPrompt, buildWordPrompt } from '../../services/tutorPrompt';
+import type { ChatMessage, Correction, LearnerMemory, Level, Mood, NewWord, Profile, Scenario, SessionSummary, TutorTurn } from '../../types';
 
 export interface AiError {
   code: string;
@@ -96,6 +96,20 @@ export const aiApi = createApi({
         }
       },
     }),
+    /** One cheap lite-model call, only when the learner taps a word in the caption. */
+    translateWord: builder.mutation<NewWord, { profile: Profile; word: string; context: string }>({
+      queryFn: async ({ profile, word, context }) => {
+        try {
+          const prompt = buildWordPrompt(profile, word, context);
+          const o = (await generateJson(profile.apiKey, FEEDBACK_MODEL, prompt)) as Record<string, unknown>;
+          const meaning = str(o.meaning).trim();
+          if (!meaning) return { error: { code: 'error', message: 'no meaning' } };
+          return { data: { word: str(o.word).trim() || word, meaning: meaning.slice(0, 120), example: str(o.example).slice(0, 160) || undefined } };
+        } catch (e) {
+          return { error: toAiError(e) };
+        }
+      },
+    }),
     suggestSong: builder.mutation<{ query: string; why: string }, { profile: Profile; history: ChatMessage[] }>({
       queryFn: async ({ profile, history }) => {
         try {
@@ -141,4 +155,4 @@ export const aiApi = createApi({
   }),
 });
 
-export const { useTutorTurnMutation, useFeedbackMutation, useSuggestSongMutation, useSummarizeMutation } = aiApi;
+export const { useTutorTurnMutation, useFeedbackMutation, useSuggestSongMutation, useSummarizeMutation, useTranslateWordMutation } = aiApi;

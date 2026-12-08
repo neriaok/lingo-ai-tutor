@@ -24,6 +24,7 @@ import type { ChatMessage, ExplainMode, Level, NewWord, Profile, ThinkTime, Turn
 import ApiKeyForm from '../ApiKeyForm';
 import Avatar from '../Avatar';
 import TutorPortrait from '../TutorPortrait';
+import TappableCaption from '../TappableCaption';
 import ChatPanel from '../ChatPanel';
 import ExplainToggle from '../ExplainToggle';
 import FeedbackCard from '../FeedbackCard';
@@ -649,7 +650,15 @@ const Call: FC = () => {
           </div>
         )}
         {caption && (
-          <p className={styles.tutorCaption} dir={target.rtl ? 'rtl' : 'ltr'}>{caption}</p>
+          <TappableCaption
+            text={caption}
+            profile={profile}
+            rtl={target.rtl}
+            className={styles.tutorCaption}
+            savedWords={savedWords}
+            onSpeak={(w) => say(w)}
+            onSave={handleSaveWord}
+          />
         )}
         {showTranslation && captionTurn?.translation && (
           <p className={styles.translation} dir={nativeRtl ? 'rtl' : 'ltr'}>{captionTurn.translation}</p>

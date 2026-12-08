@@ -278,6 +278,14 @@ Return ONLY one JSON object (all explanation text in ${native}):
 };
 
 /** "Suggest me a song" button: one song that fits the current conversation and level. */
+/** Tap-to-translate: the meaning of one caption word, in context. */
+export const buildWordPrompt = (profile: Profile, word: string, context: string): string => {
+  const target = langInfo(profile.target).name;
+  const native = langInfo(profile.native).name;
+  return `A ${target} learner tapped the word "${word}" in this sentence: "${context}".
+Return ONLY JSON: {"word": the dictionary form of the word in ${target} (keep it as written if unsure), "meaning": its meaning in THIS sentence, in ${native}, 1–5 words, "example": a very short simple ${target} example sentence using it}`;
+};
+
 export const buildSongPrompt = (profile: Profile, history: ChatMessage[]): string => {
   const native = langInfo(profile.native).name;
   const target = langInfo(profile.target).name;

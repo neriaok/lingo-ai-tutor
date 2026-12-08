@@ -1,0 +1,33 @@
+.wrap { display: grid; gap: 8px; }
+.word {
+  all: unset;
+  cursor: pointer;
+  border-radius: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.word:active, .active { background: color-mix(in srgb, var(--pink) 22%, transparent); }
+.word:focus-visible { outline: 2px solid var(--pink); }
+.tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  font-size: 15px;
+  animation: pop 0.15s ease-out;
+}
+.meaning { flex: 1; color: var(--muted); }
+.act {
+  min-width: 34px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--line);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.act:disabled { opacity: 0.6; }
+@keyframes pop { from { transform: scale(0.96); opacity: 0; } }
