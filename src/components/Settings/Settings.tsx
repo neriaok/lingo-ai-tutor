@@ -1,6 +1,6 @@
 import { useState, type FC } from 'react';
 import clsx from 'clsx';
-import { INTERESTS, LEVELS, TUTORS } from '../../data/catalog';
+import { INTERESTS, LEVELS, TUTORS, langInfo } from '../../data/catalog';
 import { useAppDispatch, useAppSelector } from '../../hooks/useAppDispatch';
 import { useStrings } from '../../hooks/useStrings';
 import { updateProfile } from '../../features/profile/profileSlice';
@@ -14,6 +14,7 @@ import ApiKeyForm from '../ApiKeyForm';
 import ExplainToggle from '../ExplainToggle';
 import LanguageSelect from '../LanguageSelect';
 import UpdateCheck from '../UpdateCheck';
+import { removeLearner } from '../../features/profile/profileSlice';
 import ReminderSetting from '../ReminderSetting';
 import TutorPortrait from '../TutorPortrait';
 import Icon from '../Icon';
@@ -31,6 +32,7 @@ const Settings: FC = () => {
   const dispatch = useAppDispatch();
   const s = useStrings();
   const profile = useAppSelector((st) => st.profile.data);
+  const learners = useAppSelector((st) => st.profile.learners);
   const [draft, setDraft] = useState<Profile>(profile);
   const [confirmReset, setConfirmReset] = useState(false);
   const [backupMsg, setBackupMsg] = useState('');
@@ -107,6 +109,23 @@ const Settings: FC = () => {
         <span className={ui.label}>{s.stepName}</span>
         <input className={styles.input} value={draft.name} maxLength={30} onChange={(e) => patch({ name: e.target.value })} />
       </label>
+
+      {learners.length > 0 && (
+        <div className={styles.field}>
+          <span className={ui.label}>{s.savedLearners}</span>
+          <div className={styles.row}>
+            {learners.map((l) => (
+              <span key={l.id} className={clsx(ui.chip, styles.learnerChip)}>
+                {l.name} – {isHe ? langInfo(l.target).he : langInfo(l.target).name}
+                <button type="button" className={styles.learnerX} aria-label={s.deleteSession} onClick={() => dispatch(removeLearner(l.id))}>
+                  ✕
+                </button>
+              </span>
+            ))}
+          </div>
+          <small className={styles.hint}>{s.savedLearnersHint}</small>
+        </div>
+      )}
 
       <div className={styles.field}>
         <span className={ui.label}>{s.genderLabel}</span>

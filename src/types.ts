@@ -158,3 +158,9 @@ export interface SavedSession {
 export type SessionSettings = Pick<Profile, 'name' | 'gender' | 'ageGroup' | 'level' | 'accent' | 'correction'>;
 
 export type AgeGroup = 'adult' | 'child' | 'toddler';
+
+/** A saved learner (a person + the language they learn), switchable from the home screen. */
+export type LearnerEntry = Pick<
+  Profile,
+  'name' | 'gender' | 'ageGroup' | 'native' | 'target' | 'accent' | 'level' | 'tutor' | 'explainMode' | 'correction' | 'interests' | 'goal'
+> & { id: string; lastUsed: number };

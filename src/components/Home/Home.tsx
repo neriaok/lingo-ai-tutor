@@ -9,6 +9,7 @@ import TutorPortrait from '../TutorPortrait';
 import Avatar from '../Avatar';
 import { useContinueSession } from '../../hooks/useContinueSession';
 import Icon from '../Icon';
+import LearnerSwitcher from '../LearnerSwitcher';
 import ui from '../ui.module.css';
 import styles from './Home.module.css';
 
@@ -48,6 +49,8 @@ const Home: FC = () => {
           <Icon name="gear" />
         </button>
       </header>
+
+      <LearnerSwitcher />
 
       <section className={styles.hero}>
         <div className={styles.portrait}>

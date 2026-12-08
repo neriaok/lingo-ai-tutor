@@ -25,3 +25,6 @@
 .toggle span { display: grid; }
 .toggleHint { color: var(--muted); font-size: 13px; }
 .genderRow { display: flex; gap: 8px; flex-wrap: wrap; }
+.learnerChip { display: inline-flex; align-items: center; gap: 6px; }
+.learnerX { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 0 2px; }
+.hint { color: var(--muted); font-size: 13px; }
