@@ -215,6 +215,11 @@ export class LiveTutor {
     this.mic.setMuted(this.muted);
     // Opening the mic switches the phone into call-audio mode, which re-routes the speaker for a
     // moment; let it settle so the greeting's first words aren't swallowed.
+    // An empty opener means "reconnect silently" (e.g. after switching turn mode): wait for the learner.
+    if (!this.opts.opener) {
+      this.ev.onState('listening');
+      return;
+    }
     await new Promise((r) => window.setTimeout(r, 900));
     if (this.closedByUser) return;
     this.sendTurn(this.opts.opener);

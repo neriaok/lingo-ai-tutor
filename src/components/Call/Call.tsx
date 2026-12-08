@@ -150,7 +150,7 @@ const Call: FC = () => {
         silenceMs: silenceFor(p),
         languageCodes: [targetSpeech(p.target, p.accent), langInfo(p.native).speech],
         refreshInstruction: () => buildLiveInstruction(profileRef.current, scenario, memoryRef.current, messagesRef.current),
-        opener: openerOverride ?? (messagesRef.current.length
+        opener: openerOverride !== undefined ? openerOverride : (messagesRef.current.length
           ? '(The learner is back after a short break. Welcome them back in one short sentence and continue the conversation right where it stopped.)'
           : `(${p.name || 'The learner'} just joined the call. It is ${partOfDay()} for them. Your first turn is ONLY a warm, simple greeting for the time of day with their name, that you're happy to talk to them, and "how are you?" — like "Good morning ${p.name || ''}! So nice to see you. How are you today?" (in the language mode you use with this learner). Nothing else in this turn: no stories, no teaching, no questions about earlier calls. Wait for their answer, then continue.)`),
       },
@@ -323,19 +323,36 @@ const Call: FC = () => {
     if (!t) return;
     tutorRef.current = null;
     await t.stop('connecting');
-    await startCall('(Same call, just reconnected. Do not greet again. Continue naturally from the last message, briefly repeating your last question if needed.)');
+    // Reconnect silently: the tutor waits for the learner instead of repeating her last message.
+    await startCall('');
   };
 
-  const handleTapTalk = (): void => {
+  // Push-to-talk works two ways: tap to start and tap again to finish, or (like WhatsApp) hold while
+  // speaking and let go to finish.
+  const pressRef = useRef<{ at: number; started: boolean } | null>(null);
+  const HOLD_MS = 350;
+  const handleTalkDown = (e: React.PointerEvent<HTMLButtonElement>): void => {
     const t = tutorRef.current;
-    if (!t) return;
+    if (!t || !live) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
     if (tapTalking) {
-      t.endTurn();
-      setTapTalking(false);
-    } else {
-      t.beginTurn();
-      setTapTalking(true);
+      pressRef.current = { at: Date.now(), started: false };
+      return;
     }
+    t.beginTurn();
+    setTapTalking(true);
+    pressRef.current = { at: Date.now(), started: true };
+  };
+  const handleTalkUp = (): void => {
+    const t = tutorRef.current;
+    const press = pressRef.current;
+    pressRef.current = null;
+    if (!t || !press) return;
+    const held = Date.now() - press.at >= HOLD_MS;
+    // A long press that started the turn ends it on release; a short tap toggles.
+    if (press.started && !held) return;
+    t.endTurn();
+    setTapTalking(false);
   };
 
   const handleNudge = (): void => {
@@ -688,7 +705,10 @@ const Call: FC = () => {
           <button
             type="button"
             className={clsx(styles.ctrl, styles.talk, tapTalking && styles.talkOn)}
-            onClick={handleTapTalk}
+            onPointerDown={handleTalkDown}
+            onPointerUp={handleTalkUp}
+            onPointerCancel={handleTalkUp}
+            onContextMenu={(e) => e.preventDefault()}
             disabled={!live}
             aria-pressed={tapTalking}
           >

@@ -178,3 +178,4 @@
 .pictureEmoji { font-size: 64px; line-height: 1; }
 .pictureWord { font-size: 18px; font-weight: 800; }
 @keyframes picPop { from { opacity: 0; transform: scale(0.6) rotate(-6deg); } to { opacity: 1; transform: none; } }
+.talk { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
