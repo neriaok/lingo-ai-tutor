@@ -47,6 +47,12 @@ const normalizeTurn = (raw: unknown): TutorTurn => {
       return query ? { query: query.slice(0, 120), why: str(sg?.why).slice(0, 160) } : null;
     })(),
     heard: str(o.heard).slice(0, 400),
+    picture: (() => {
+      const pc = (o.picture ?? null) as Record<string, unknown> | null;
+      const word = pc && typeof pc === 'object' ? str(pc.word).trim() : '';
+      const emoji = pc && typeof pc === 'object' ? str(pc.emoji).trim() : '';
+      return word && emoji && emoji.length <= 16 ? { word: word.slice(0, 40), emoji } : null;
+    })(),
     goalsDone: arr(o.goalsDone).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < 10),
   };
 };
@@ -80,15 +86,15 @@ export const aiApi = createApi({
         }
       },
     }),
-    feedback: builder.mutation<TutorTurn, { profile: Profile; learner: string; tutor: string; goals?: string[] }>({
-      queryFn: async ({ profile, learner, tutor, goals }) => {
+    feedback: builder.mutation<TutorTurn, { profile: Profile; learner: string; tutor: string; goals?: string[]; pictures?: boolean }>({
+      queryFn: async ({ profile, learner, tutor, goals, pictures }) => {
         try {
           let raw: Record<string, unknown>;
           try {
-            raw = (await generateJson(profile.apiKey, FEEDBACK_MODEL, buildFeedbackPrompt(profile, learner, tutor, goals))) as Record<string, unknown>;
+            raw = (await generateJson(profile.apiKey, FEEDBACK_MODEL, buildFeedbackPrompt(profile, learner, tutor, goals, pictures))) as Record<string, unknown>;
           } catch {
             // Lite model unavailable or rate-limited: try the main text model once.
-            raw = (await generateJson(profile.apiKey, profile.textModel, buildFeedbackPrompt(profile, learner, tutor, goals))) as Record<string, unknown>;
+            raw = (await generateJson(profile.apiKey, profile.textModel, buildFeedbackPrompt(profile, learner, tutor, goals, pictures))) as Record<string, unknown>;
           }
           return { data: normalizeTurn({ ...raw, reply: tutor }) };
         } catch (e) {

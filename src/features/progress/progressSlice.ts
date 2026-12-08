@@ -11,6 +11,8 @@ export interface ProgressState {
   mistakes: MistakeEntry[];
   /** Beginner-path unit reached, per learner (name|language). */
   pathUnit?: Record<string, number>;
+  /** Kids' sticker album per learner: emojis earned by answering picture words. */
+  stickers?: Record<string, string[]>;
 }
 
 const DAY = 86_400_000;
@@ -54,6 +56,12 @@ const progressSlice = createSlice({
       const k = dayKey();
       state.minutesByDay[k] = (state.minutesByDay[k] ?? 0) + action.payload;
       touchStreak(state);
+    },
+    addSticker: (state, action: PayloadAction<{ learner: string; emoji: string }>) => {
+      const { learner, emoji } = action.payload;
+      const have = state.stickers?.[learner] ?? [];
+      if (have.includes(emoji)) return;
+      state.stickers = { ...state.stickers, [learner]: [...have, emoji] };
     },
     saveWord: (state, action: PayloadAction<{ word: NewWord; lang: LangCode }>) => {
       const { word, lang } = action.payload;
@@ -101,5 +109,5 @@ const progressSlice = createSlice({
   },
 });
 
-export const { setPathUnit, addXp, addMinutes, saveWord, gradeCard, addMistake, toggleMistakeFixed, removeCard } = progressSlice.actions;
+export const { addSticker, setPathUnit, addXp, addMinutes, saveWord, gradeCard, addMistake, toggleMistakeFixed, removeCard } = progressSlice.actions;
 export default progressSlice.reducer;

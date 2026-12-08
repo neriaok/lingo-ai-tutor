@@ -24,6 +24,8 @@ const Home: FC = () => {
   const pending = useAppSelector((st) => st.session.pendingSummary);
   const pathUnits = useAppSelector((st) => st.progress.pathUnit);
   const unit = pathUnits?.[learnerId(profile)] ?? 0;
+  const stickers = useAppSelector((st) => st.progress.stickers?.[learnerId(profile)]) ?? [];
+  const isKid = (profile.ageGroup ?? 'adult') !== 'adult';
   const showPath = profile.level === 'A1' || profile.level === 'A2' || (profile.ageGroup ?? 'adult') !== 'adult';
   const continueSession = useContinueSession();
   // Offer to pick up a call with the current tutor that was cut off in the last 24 hours.
@@ -55,6 +57,24 @@ const Home: FC = () => {
       </header>
 
       <LearnerSwitcher />
+
+      {isKid && (
+        <section className={clsx(ui.card, styles.album)}>
+          <div className={styles.pathHead}>
+            <strong>🌟 {s.stickerAlbum}</strong>
+            <small>{stickers.length}</small>
+          </div>
+          {stickers.length ? (
+            <div className={styles.stickers}>
+              {stickers.map((em) => (
+                <span key={em} className={styles.sticker}>{em}</span>
+              ))}
+            </div>
+          ) : (
+            <p className={styles.albumHint}>{s.stickerHint}</p>
+          )}
+        </section>
+      )}
 
       {showPath && (
         <section className={clsx(ui.card, styles.path)}>

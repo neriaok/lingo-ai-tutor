@@ -12,7 +12,7 @@ import { useTutorVoice } from '../../hooks/useTutorVoice';
 import { useFeedbackMutation, useSummarizeMutation, useTutorTurnMutation, type AiError } from '../../features/ai/aiApi';
 import { learnerId, updateProfile } from '../../features/profile/profileSlice';
 import { markSessionEnded, setSessionSummary } from '../../features/history/historySlice';
-import { setPathUnit } from '../../features/progress/progressSlice';
+import { addSticker, setPathUnit } from '../../features/progress/progressSlice';
 import { addMinutes, addMistake, addXp, saveWord } from '../../features/progress/progressSlice';
 import { addMessage, setView, summaryArrived, summaryPending, updateMessage } from '../../features/session/sessionSlice';
 import { LiveTutor, type CallState } from '../../services/gemini/liveTutor';
@@ -61,6 +61,14 @@ const Call: FC = () => {
   const cards = useAppSelector((st) => st.progress.cards);
   const [chatTurn, { isLoading: chatLoading }] = useTutorTurnMutation();
   const [feedback] = useFeedbackMutation();
+  // Picture cards: beginners and children see an emoji for everyday words as the tutor says them.
+  // English is matched instantly against the caption; other languages get it from the feedback call.
+  const wantsPictures = profile.level === 'A1' || (profile.ageGroup ?? 'adult') !== 'adult';
+  const showPictures = wantsPictures && profile.target === 'en';
+  const [picture, setPicture] = useState<{ word: string; emoji: string } | null>(null);
+  const pictureRef = useRef(picture);
+  pictureRef.current = picture;
+  const isKid = (profile.ageGroup ?? 'adult') !== 'adult';
   const [summarize] = useSummarizeMutation();
 
   const audioPlaying = useSpeaking();
@@ -110,8 +118,13 @@ const Call: FC = () => {
   const enrich = useCallback(
     async (messageId: string, learner: string, tutorText: string, userMsgId?: string) => {
       const goalTexts = (scenario.goals ?? []).map((g) => g.en);
-      const res = await feedback({ profile: profileRef.current, learner, tutor: tutorText, goals: goalTexts });
+      // Sticker album: a child who answers while a picture card is showing earns that sticker.
+      const shown = pictureRef.current;
+      if (isKid && shown && learner.trim()) dispatch(addSticker({ learner: learnerId(profileRef.current), emoji: shown.emoji }));
+      const pictures = wantsPictures && profileRef.current.target !== 'en';
+      const res = await feedback({ profile: profileRef.current, learner, tutor: tutorText, goals: goalTexts, pictures });
       if ('data' in res && res.data) {
+        if (pictures && res.data.picture) setPicture(res.data.picture);
         dispatch(updateMessage({ id: messageId, patch: { turn: res.data, pending: false } }));
         // Speech recognition sometimes writes the learner's words in the wrong language or script;
         // show the version the feedback step rebuilt from what the tutor actually understood.
@@ -136,7 +149,7 @@ const Call: FC = () => {
         dispatch(updateMessage({ id: messageId, patch: { pending: false } }));
       }
     },
-    [dispatch, feedback, scenario],
+    [dispatch, feedback, isKid, scenario, wantsPictures],
   );
 
   // ---------- Voice call ----------
@@ -438,9 +451,6 @@ const Call: FC = () => {
     window.setTimeout(() => dispatch(setView('home')), 1100);
   };
 
-  // Picture cards: beginners and children see an emoji for everyday words as the tutor says them.
-  const showPictures = profile.target === 'en' && (profile.level === 'A1' || (profile.ageGroup ?? 'adult') !== 'adult');
-  const [picture, setPicture] = useState<{ word: string; emoji: string } | null>(null);
   useEffect(() => {
     if (!showPictures || !tutorCaption) return;
     const found = lastPictureWord(tutorCaption);
@@ -634,7 +644,7 @@ const Call: FC = () => {
         {picture && (
           <div key={picture.word} className={styles.picture} aria-live="polite">
             <span className={styles.pictureEmoji} aria-hidden="true">{picture.emoji}</span>
-            <span className={styles.pictureWord} dir="ltr">{picture.word}</span>
+            <span className={styles.pictureWord} dir="auto">{picture.word}</span>
           </div>
         )}
       </div>

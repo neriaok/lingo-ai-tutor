@@ -79,6 +79,8 @@ export interface TutorTurn {
   song?: { query: string; why: string } | null;
   /** Indexes of mission goals achieved in this exchange (role-plays with a checklist). */
   goalsDone?: number[];
+  /** A concrete word from the tutor's reply to show as a picture card (non-English targets). */
+  picture?: { word: string; emoji: string } | null;
   /** The learner's line with speech-recognition errors fixed (their own mistakes kept). */
   heard?: string;
 }

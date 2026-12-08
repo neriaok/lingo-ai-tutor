@@ -99,3 +99,7 @@
 .pathNow { background: var(--pink); }
 .pathDoneText { margin: 0; font-weight: 700; }
 .pathPick { min-height: 40px; padding: 0 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.album { display: grid; gap: 10px; padding: 14px 16px; }
+.stickers { display: flex; flex-wrap: wrap; gap: 6px; }
+.sticker { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: color-mix(in srgb, var(--pink) 12%, transparent); font-size: 26px; }
+.albumHint { margin: 0; color: var(--muted); font-size: 14px; }

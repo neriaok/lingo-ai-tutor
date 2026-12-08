@@ -201,7 +201,7 @@ ${profile.ageGroup === 'toddler' ? childRule(profile) : `${profile.level === 'A1
 };
 
 /** Written feedback for one voice exchange — shown as cards under the captions. */
-export const buildFeedbackPrompt = (profile: Profile, learnerText: string, tutorText: string, goals: string[] = []): string => {
+export const buildFeedbackPrompt = (profile: Profile, learnerText: string, tutorText: string, goals: string[] = [], pictures = false): string => {
   const native = langInfo(profile.native).name;
   const target = langInfo(profile.target).name;
   return `You support a ${target} conversation lesson. ${learnerLine(profile)}
@@ -214,6 +214,10 @@ Return ONLY one JSON object:
 {"heard":"what the learner most likely really said — rebuild it from the transcript and the tutor's reply (the tutor heard the real audio): fix speech-recognition errors such as wrong script, wrong language or misheard words, but keep the learner's own grammar mistakes; write it in the language(s) they actually spoke; if the transcript already looks right, repeat it unchanged","transcriptReliable":true|false,"translation":"tutor reply in ${native}","correction":{"original":"...","corrected":"...","explanation":"..."} or null,"newWords":[{"word":"from the tutor reply, possibly new at ${profile.level}","meaning":"in ${native}","example":"short ${target} example"}] (0-3),"suggestions":["short, natural replies the learner could say next to the tutor, in ${target} at level ${profile.level}"] (A1-B1: 3, B2+: 2),"mood":"happy|thinking|surprised|encouraging","assessedLevel":"A1..C2 only if the tutor just announced a placement result, else null","song":{"query":"YouTube search: song title + artist","why":"one short line in ${native}"} — ONLY if the learner explicitly asked to hear/play a song or music in this exchange (never because the tutor mentioned or suggested one); otherwise null. If they didn't name a specific song, pick a well-known one that fits the request and their level${
     goals.length
       ? `,"goalsDone":[indexes of these mission goals the learner clearly achieved in THIS exchange: ${goals.map((g, i) => `${i}=${g}`).join('; ')}] (usually [] )`
+      : ''
+  }${
+    pictures
+      ? `,"picture":{"word":"the main concrete, picturable ${target} word the tutor is teaching or asking about in the reply (an animal, food, object, colour, number…), exactly as written in the reply","emoji":"one emoji showing it"} or null if there is none`
       : ''
   }}`;
 };
