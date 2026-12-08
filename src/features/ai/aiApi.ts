@@ -65,7 +65,15 @@ export const aiApi = createApi({
     tutorTurn: builder.mutation<TutorTurn, { profile: Profile; scenario: Scenario; history: ChatMessage[]; memory?: LearnerMemory }>({
       queryFn: async ({ profile, scenario, history, memory }) => {
         try {
-          const raw = await generateJson(profile.apiKey, profile.textModel, buildTutorPrompt(profile, scenario, history, memory));
+          const prompt = buildTutorPrompt(profile, scenario, history, memory);
+          let raw: unknown;
+          try {
+            raw = await generateJson(profile.apiKey, profile.textModel, prompt);
+          } catch (e) {
+            // Out of quota on the main model: the lite model has its own, larger free quota.
+            if (toAiError(e).code !== 'rate_limited') throw e;
+            raw = await generateJson(profile.apiKey, FEEDBACK_MODEL, prompt);
+          }
           return { data: normalizeTurn(raw) };
         } catch (e) {
           return { error: toAiError(e) };

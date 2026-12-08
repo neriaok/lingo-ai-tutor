@@ -63,6 +63,7 @@ const Call: FC = () => {
 
   const audioPlaying = useSpeaking();
   const [mode, setMode] = useState<Mode>('voice');
+  const [quotaHit, setQuotaHit] = useState(false);
   const [callState, setCallState] = useState<CallState>('idle');
   const [userCaption, setUserCaption] = useState('');
   const [tutorCaption, setTutorCaption] = useState('');
@@ -158,7 +159,11 @@ const Call: FC = () => {
       {
         onState: (st, detail) => {
           setCallState(st);
-          if (st === 'error' && detail) setNotice(/429|quota|exhaust/i.test(detail) ? s.rateLimited : `${s.callError} · ${detail}`);
+          if (st === 'error' && detail) {
+            const quota = /429|quota|exhaust/i.test(detail);
+            setQuotaHit(quota);
+            setNotice(quota ? s.rateLimited : `${s.callError} · ${detail}`);
+          }
         },
         onUserCaption: setUserCaption,
         onTutorCaption: (t) => {
@@ -195,7 +200,9 @@ const Call: FC = () => {
         setNotice(s.micDenied);
       } else {
         setCallState('error');
-        setNotice(/API key|401|403/i.test(msg) ? s.badKey : `${s.callError} · ${msg}`);
+        const quota = /429|quota|exhaust/i.test(msg);
+        setQuotaHit(quota);
+        setNotice(quota ? s.rateLimited : /API key|401|403/i.test(msg) ? s.badKey : `${s.callError} · ${msg}`);
       }
     }
   }, [dispatch, enrich, s, scenario]);
@@ -694,6 +701,22 @@ const Call: FC = () => {
             <p>{notice}</p>
             {mode === 'voice' && callState === 'error' && messages.length === 0 && (
               <button type="button" className={ui.btn} onClick={() => void startCall()}>{s.callRetry}</button>
+            )}
+            {mode === 'voice' && quotaHit && (
+              <button
+                type="button"
+                className={clsx(ui.btn, ui.pink)}
+                onClick={() => {
+                  void tutorRef.current?.stop();
+                  tutorRef.current = null;
+                  setMode('text');
+                  setChatOpen(true);
+                  setNotice('');
+                  setQuotaHit(false);
+                }}
+              >
+                {s.continueInChat}
+              </button>
             )}
           </div>
         )}
