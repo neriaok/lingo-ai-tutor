@@ -39,6 +39,7 @@ export const LANGUAGES: LanguageInfo[] = [
     A('ar-SA', 'ספרותית (פוסחה)', 'Standard (MSA)', 'clear Modern Standard Arabic (fusha)'),
     A('ar-PS', 'מדוברת – פלסטינית/לבנטינית', 'Levantine (spoken)', 'spoken Levantine (Palestinian) Arabic, as used in everyday conversation'),
     A('ar-EG', 'מצרית', 'Egyptian', 'spoken Egyptian Arabic'),
+    A('ar-YE', 'תימנית (צנעאנית)', 'Yemeni (Sanaani)', "spoken Yemeni Arabic in the Sana'ani dialect, as spoken in Sana'a — with its typical pronunciation (for example qāf said as a hard g) and everyday Yemeni words and expressions; when a Yemeni word differs from Standard Arabic, teach the Yemeni one"),
   ]),
   L('ru', 'Russian', 'רוסית', 'Русский', 'RU', 'ru-RU'),
   L('fr', 'French', 'צרפתית', 'Français', 'FR', 'fr-FR', false, [
