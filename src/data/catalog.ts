@@ -39,7 +39,7 @@ export const LANGUAGES: LanguageInfo[] = [
     A('ar-SA', 'ספרותית (פוסחה)', 'Standard (MSA)', 'clear Modern Standard Arabic (fusha)'),
     A('ar-PS', 'מדוברת – פלסטינית/לבנטינית', 'Levantine (spoken)', 'spoken Levantine (Palestinian) Arabic, as used in everyday conversation'),
     A('ar-EG', 'מצרית', 'Egyptian', 'spoken Egyptian Arabic'),
-    A('ar-YE', 'תימנית (צנעאנית)', 'Yemeni (Sanaani)', "spoken Yemeni Arabic in the Sana'ani dialect, as spoken in Sana'a — with its typical pronunciation (for example qāf said as a hard g) and everyday Yemeni words and expressions; when a Yemeni word differs from Standard Arabic, teach the Yemeni one"),
+    A('ar-YE', 'תימנית (יהודי צנעא)', 'Yemenite Judeo-Arabic (Sanaa)', "Temanit — the Judeo-Yemeni Arabic of the Jews of Sana'a, as Yemenite Jews speak it at home and in Israel and as heard in Yemenite songs (e.g. Zion Golan). It is NOT Standard, Levantine, Egyptian or Gulf Arabic — never drift into those. Sound like an elderly Yemenite Jew from Sana'a: qāf is a hard g (gāl, galb), jīm is a soft j, all throat letters (ḥ, ʿ, ṣ, ṭ, ḍ) and the interdentals (th, dh) are clearly pronounced, final short vowels are dropped, and vowels have the Yemenite colour (a long ā can lean towards o). Use Sana'ani grammar and words: future with ʿa-/ša- (ʿa-gūl), mā + elative for 'how…!' (mā ajmal), Yemeni words such as demmeh (cat), and the Hebrew and Aramaic words Yemenite Jews mixed into their Arabic. When a word differs from Standard Arabic, teach the Temani one and say so"),
   ]),
   L('ru', 'Russian', 'רוסית', 'Русский', 'RU', 'ru-RU'),
   L('fr', 'French', 'צרפתית', 'Français', 'FR', 'fr-FR', false, [
