@@ -15,6 +15,9 @@ export class PcmPlayer {
   private idleTimer = 0;
   private keepAlive: AudioBufferSourceNode | null = null;
   private warm = false;
+  /** Extra jitter buffer (s), grown when chunks arrive late on a slow network and eased back when it's smooth. */
+  private extraLead = 0;
+  private underrunThisReply = false;
 
   constructor(private sampleRate = 24000) {
     this.ctx = new AudioContext();
@@ -78,9 +81,19 @@ export class PcmPlayer {
     src.buffer = audio;
     src.connect(this.gain);
     // After a pause, start slightly later so the very first samples aren't clipped.
-    const fresh = this.nextTime < this.ctx.currentTime;
+    const now = this.ctx.currentTime;
+    const fresh = this.nextTime < now;
+    // A gap in the middle of a reply means the network is slower than playback: buffer more from now on.
+    if (fresh && this.nextTime > 0 && now - this.nextTime < 0.8) {
+      this.extraLead = Math.min(0.6, this.extraLead + 0.15);
+      this.underrunThisReply = true;
+    } else if (fresh) {
+      // A new reply: if the previous one played without gaps, slowly give the extra buffer back.
+      if (!this.underrunThisReply) this.extraLead *= 0.7;
+      this.underrunThisReply = false;
+    }
     // The very first reply of a call gets a little more room while the output warms up.
-    const lead = !this.warm ? 0.25 : fresh ? 0.12 : 0.03;
+    const lead = (!this.warm ? 0.25 : fresh ? 0.12 : 0.03) + (fresh ? this.extraLead : 0);
     this.warm = true;
     const start = Math.max(this.ctx.currentTime + lead, this.nextTime);
     src.start(start);

@@ -133,6 +133,9 @@ export class LiveTutor {
   private bargeOpenUntil = 0;
   /** Re-sends a text turn through realtime input if the model ignored it (some models only answer that way). */
   private replyWatchdog = 0;
+  /** Fires when even the rescue got no reply: the connection has stalled silently. */
+  private stallTimer = 0;
+  private stallRecoveries = 0;
   /** Fires if the learner finished speaking but no reply started (e.g. after a long monologue). */
   private rescueTimer = 0;
   private rescued = false;
@@ -318,6 +321,8 @@ export class LiveTutor {
 
     if (sc.modelTurn || sc.outputTranscription) {
       window.clearTimeout(this.replyWatchdog);
+      window.clearTimeout(this.stallTimer);
+      this.stallRecoveries = 0;
       window.clearTimeout(this.rescueTimer);
     }
 
@@ -336,7 +341,8 @@ export class LiveTutor {
       this.userText = cleanTranscript(this.userText + sc.inputTranscription.text, 2000) + (/\s$/.test(sc.inputTranscription.text) ? ' ' : '');
       this.ev.onUserCaption(cleanTranscript(this.userText));
       this.rescued = false;
-      this.armRescue(this.opts.silenceMs + 6000);
+      // Shortly after the end-of-speech pause the reply should be on its way; if not, help it along.
+      this.armRescue(this.opts.silenceMs + 3500);
     }
     if (sc.outputTranscription?.text) {
       this.tutorText += sc.outputTranscription.text;
@@ -498,11 +504,23 @@ export class LiveTutor {
     if (!this.session || this.rescued || this.player?.isPlaying()) return;
     this.rescued = true;
     this.ev.onState('thinking');
-    this.sendTurn(
-      said
-        ? `(The learner just said: "${said.slice(-1200)}". You haven't answered yet — reply to it now, naturally and briefly. If it looks garbled, ask them to say it again.)`
-        : "(The learner finished speaking. Reply to what they said, naturally and briefly.)",
-    );
+    const text = said
+      ? `(The learner just said: "${said.slice(-1200)}". You haven't answered yet — reply to it now, naturally and briefly. If it looks garbled, ask them to say it again.)`
+      : "(The learner finished speaking. Reply to what they said, naturally and briefly.)";
+    this.sendTurn(text);
+    // Still nothing after this? The socket is open but the server stopped answering — reconnect.
+    window.clearTimeout(this.stallTimer);
+    this.stallTimer = window.setTimeout(() => void this.recoverStall(text), 9000);
+  }
+
+  /** A silently stalled session: reconnect (the transcript carries over) and ask again. Twice at most in a row. */
+  private async recoverStall(text: string): Promise<void> {
+    if (this.closedByUser || this.player?.isPlaying() || this.stallRecoveries >= 2) return;
+    this.stallRecoveries += 1;
+    await this.reconnect();
+    if (this.closedByUser || !this.session) return;
+    this.ev.onState('thinking');
+    this.sendTurn(text);
   }
 
   setBackground(background: boolean): void {
@@ -538,6 +556,7 @@ export class LiveTutor {
     window.clearTimeout(this.quietTimer);
     window.clearTimeout(this.replyWatchdog);
     window.clearTimeout(this.rescueTimer);
+    window.clearTimeout(this.stallTimer);
     // Never let a stuck audio device hold the hang-up.
     const within = (p: Promise<unknown> | undefined): Promise<unknown> =>
       Promise.race([p ?? Promise.resolve(), new Promise((r) => window.setTimeout(r, 1500))]);
